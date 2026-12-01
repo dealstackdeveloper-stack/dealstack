@@ -121,7 +121,7 @@ export default function ProductPage() {
   const [loading, setLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);
   const [activeTab, setActiveTab] = useState<
-    "description" | "specifications" | "delivery"
+    "description" | "specifications" | "delivery" | "reviews"
   >("description");
 
   const [reviews, setReviews] = useState<ProductReview[]>([]);
@@ -132,6 +132,8 @@ export default function ProductPage() {
   const [reviewText, setReviewText] = useState("");
   const [submittingReview, setSubmittingReview] = useState(false);
   const [reviewsLoading, setReviewsLoading] = useState(true);
+  const [referralCode, setReferralCode] = useState("");
+  const [referralMessage, setReferralMessage] = useState("");
 
   useEffect(() => {
     let cancelled = false;
@@ -541,7 +543,7 @@ export default function ProductPage() {
           <div className="min-w-0">
             <div
               ref={imageFrameRef}
-              className="group relative flex min-h-[320px] items-center justify-center overflow-visible rounded-3xl border border-slate-200 bg-slate-50 p-5 sm:min-h-[480px] sm:p-10"
+              className="group relative flex aspect-square w-full max-w-[680px] items-center justify-center overflow-visible rounded-3xl border border-slate-200 bg-slate-50 p-3 sm:p-6"
               onMouseEnter={() => setIsZooming(true)}
               onMouseLeave={() => setIsZooming(false)}
               onMouseMove={handleImageMouseMove}
@@ -552,7 +554,7 @@ export default function ProductPage() {
                   <img
                     src={selectedImage}
                     alt={currentProduct.title}
-                    className="max-h-[440px] w-full cursor-crosshair object-contain"
+                    className="h-full max-h-[min(70vh,560px)] w-full cursor-crosshair object-contain"
                     fetchPriority="high"
                   />
                   <span className="pointer-events-none absolute bottom-3 left-1/2 -translate-x-1/2 rounded-full bg-black/75 px-3 py-1 text-xs text-slate-700 opacity-100 transition group-hover:opacity-0">
@@ -561,7 +563,7 @@ export default function ProductPage() {
                   {isZooming && (
                     <div
                       aria-hidden="true"
-                      className="pointer-events-none absolute left-[calc(100%+12px)] top-0 z-30 hidden h-full min-h-[480px] w-full overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl lg:block"
+                      className="pointer-events-none absolute left-[calc(100%+12px)] top-0 z-30 hidden h-full min-h-0 w-full overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl lg:block"
                       style={{
                         backgroundImage: `url("${selectedImage.replace(/"/g, '\\"')}")`,
                         backgroundRepeat: "no-repeat",
@@ -840,12 +842,14 @@ export default function ProductPage() {
 
         {/* Product detail tabs */}
         <section className="mt-14 overflow-hidden rounded-2xl border border-slate-200 bg-white sm:mt-20">
-          <div className="flex flex-wrap border-b border-slate-200">
+          <div className="flex flex-col gap-3 border-b border-slate-200 px-3 py-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex flex-wrap">
             {(
               [
                 ["description", "Description"],
                 ["specifications", "Specifications"],
                 ["delivery", "Delivery & Returns"],
+                ["reviews", "Customer Reviews"],
               ] as const
             ).map(([tab, label]) => (
               <button
@@ -861,6 +865,18 @@ export default function ProductPage() {
                 {label}
               </button>
             ))}
+            </div>
+            <form className="flex w-full gap-2 sm:w-auto" onSubmit={(event) => { event.preventDefault(); setReferralMessage(referralCode.trim() ? "Referral code entered. Discount validation will be available at checkout." : "Please enter a referral code."); }}>
+              <input
+                value={referralCode}
+                onChange={(event) => { setReferralCode(event.target.value.toUpperCase()); setReferralMessage(""); }}
+                placeholder="Referral code"
+                aria-label="Referral code"
+                className="min-w-0 flex-1 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-yellow-400 focus:outline-none sm:w-40 sm:flex-none"
+              />
+              <button type="submit" className="rounded-lg bg-yellow-400 px-4 py-2 text-sm font-bold text-black transition hover:bg-yellow-300">Apply</button>
+            </form>
+            {referralMessage && <p className="text-xs text-slate-500">{referralMessage}</p>}
           </div>
 
           <div className="p-5 sm:p-8">
@@ -975,11 +991,8 @@ export default function ProductPage() {
                 )}
               </div>
             )}
-          </div>
-        </section>
-
-        {/* Customer reviews and ratings */}
-        <section className="mt-14 sm:mt-20" aria-labelledby="reviews-heading">
+            {activeTab === "reviews" && (
+              <section aria-labelledby="reviews-heading">
           <div className="rounded-2xl border border-slate-200 bg-slate-50 p-5 sm:p-8">
             <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
               <div>
@@ -1062,7 +1075,7 @@ export default function ProductPage() {
                     value={reviewTitle}
                     onChange={(event) => setReviewTitle(event.target.value)}
                     placeholder="Summarize your experience"
-                    className="mt-2 w-full rounded-xl border border-slate-200 bg-black px-4 py-3 text-slate-900 outline-none transition placeholder:text-slate-500 focus:border-yellow-400"
+                    className="mt-2 w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-yellow-400"
                   />
 
                   <label htmlFor="review-text" className="mt-5 block text-sm font-semibold text-slate-700">Your review</label>
@@ -1076,7 +1089,7 @@ export default function ProductPage() {
                     value={reviewText}
                     onChange={(event) => setReviewText(event.target.value)}
                     placeholder="What did you like or dislike about this product?"
-                    className="mt-2 w-full resize-y rounded-xl border border-slate-200 bg-black px-4 py-3 text-slate-900 outline-none transition placeholder:text-slate-500 focus:border-yellow-400"
+                    className="mt-2 w-full resize-y rounded-xl border border-slate-200 bg-white px-4 py-3 text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-yellow-400"
                   />
                   <p className="mt-2 text-xs text-slate-500">{reviewText.length}/3000 characters</p>
 
@@ -1122,6 +1135,10 @@ export default function ProductPage() {
                 ))
               )}
             </div>
+          </div>
+              </section>
+            )}
+
           </div>
         </section>
 

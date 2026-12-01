@@ -242,6 +242,13 @@ export default function AdminDashboard() {
             </Link>
 
             <Link
+              href="/admin/referrals"
+              className="rounded-xl border border-gray-800 bg-gray-900 px-5 py-4 transition hover:border-white"
+            >
+              Referrals & Affiliates
+            </Link>
+
+            <Link
               href="/"
               className="rounded-xl border border-gray-800 bg-gray-900 px-5 py-4 transition hover:border-white"
             >
