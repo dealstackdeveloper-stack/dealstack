@@ -1,0 +1,387 @@
+.banner {
+  position: relative;
+  isolation: isolate;
+  width: 100%;
+  aspect-ratio: 1920 / 650;
+  min-height: 0;
+  overflow: hidden;
+  background: #101827;
+  color: #fff;
+}
+
+.slideLayer {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+.artwork {
+  position: absolute;
+  inset: 0;
+  background-color: #101827;
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+}
+
+.slideContent {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1.12fr) minmax(380px, 0.88fr);
+  align-items: center;
+  gap: clamp(26px, 3.5vw, 68px);
+  width: min(100%, 1920px);
+  height: 100%;
+  margin: 0 auto;
+  padding: clamp(28px, 3.7vw, 72px) clamp(34px, 4.2vw, 80px);
+}
+
+.leftContent {
+  min-width: 0;
+  max-width: 1000px;
+}
+
+.brandPill {
+  display: inline-flex;
+  max-width: 100%;
+  margin: 0 0 clamp(18px, 2.4vw, 44px);
+  padding: 10px 18px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  color: rgba(255, 255, 255, 0.96);
+  font-size: clamp(12px, 0.9vw, 16px);
+  font-weight: 700;
+}
+
+.bannerTitle {
+  margin: 0;
+  color: #fff;
+  font-size: clamp(34px, 4.1vw, 78px);
+  font-weight: 850;
+  line-height: 1.07;
+  letter-spacing: -0.035em;
+  overflow-wrap: anywhere;
+}
+
+.bannerSubtitle {
+  max-width: 780px;
+  margin: clamp(18px, 2.1vw, 40px) 0 0;
+  color: #e2e8f0;
+  font-size: clamp(15px, 1.4vw, 25px);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.buttonRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin-top: clamp(22px, 2.8vw, 48px);
+}
+
+.primaryButton,
+.secondaryButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 60px;
+  padding: 15px 27px;
+  border-radius: 12px;
+  font-size: clamp(14px, 1vw, 18px);
+  font-weight: 750;
+  text-decoration: none;
+  transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease,
+    transform 0.2s ease;
+}
+
+.primaryButton {
+  background: #fff;
+  color: #101827;
+}
+
+.primaryButton:hover {
+  background: #e8edf5;
+  transform: translateY(-1px);
+}
+
+.secondaryButton {
+  border: 1px solid rgba(255, 255, 255, 0.32);
+  background: rgba(5, 10, 20, 0.12);
+  color: #fff;
+}
+
+.secondaryButton:hover {
+  border-color: rgba(255, 255, 255, 0.65);
+  background: rgba(255, 255, 255, 0.08);
+  transform: translateY(-1px);
+}
+
+.rightContent {
+  display: flex;
+  justify-content: flex-end;
+  min-width: 0;
+}
+
+.glassPanel {
+  width: 100%;
+  max-width: 680px;
+  padding: clamp(24px, 2.6vw, 50px);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: clamp(22px, 2vw, 38px);
+  background: rgba(28, 39, 58, 0.86);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.2);
+}
+
+.glassBrand {
+  margin: 0 0 20px;
+  color: #cbd5e1;
+  font-size: clamp(12px, 1vw, 18px);
+  letter-spacing: 0.2em;
+}
+
+.glassHeading {
+  margin: 0;
+  color: #fff;
+  font-size: clamp(28px, 2.55vw, 48px);
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.glassDescription {
+  margin: 22px 0 0;
+  color: #cbd5e1;
+  font-size: clamp(13px, 1vw, 18px);
+  line-height: 1.5;
+}
+
+.featureGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 30px;
+}
+
+.featureTile {
+  display: flex;
+  min-width: 0;
+  min-height: 90px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 16px 8px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 16px;
+  background: rgba(8, 15, 28, 0.38);
+  text-align: center;
+  text-decoration: none;
+  transition: background 0.2s ease, border-color 0.2s ease,
+    transform 0.2s ease;
+}
+
+.featureTile:hover {
+  transform: translateY(-2px);
+  border-color: rgba(255, 255, 255, 0.24);
+  background: rgba(8, 15, 28, 0.62);
+}
+
+.featureTile strong {
+  display: block;
+  color: #fff;
+  font-size: clamp(15px, 1.3vw, 23px);
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}
+
+.featureTile span {
+  display: block;
+  margin-top: 8px;
+  color: #94a3b8;
+  font-size: clamp(10px, 0.85vw, 15px);
+  overflow-wrap: anywhere;
+}
+
+.arrow {
+  position: absolute;
+  top: 50%;
+  z-index: 5;
+  display: grid;
+  width: 56px;
+  height: 56px;
+  place-items: center;
+  transform: translateY(-50%);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.48);
+  color: #fff;
+  font-size: 30px;
+  line-height: 1;
+  backdrop-filter: blur(10px);
+  transition: background 0.2s ease, border-color 0.2s ease;
+}
+
+.arrow:hover:not(:disabled) {
+  border-color: rgba(255, 255, 255, 0.5);
+  background: rgba(255, 255, 255, 0.15);
+}
+
+.arrow:disabled,
+.dot:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.previous {
+  left: clamp(12px, 1.7vw, 32px);
+}
+
+.next {
+  right: clamp(12px, 1.7vw, 32px);
+}
+
+.dots {
+  position: absolute;
+  bottom: 18px;
+  left: 50%;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  transform: translateX(-50%);
+  padding: 9px 12px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.28);
+  backdrop-filter: blur(8px);
+}
+
+.dot {
+  width: 10px;
+  height: 10px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.55);
+  transition: width 0.25s ease, background 0.25s ease;
+}
+
+.activeDot {
+  width: 30px;
+  background: #fff;
+}
+
+.enterFromRight {
+  z-index: 2;
+  animation: slideInRight 650ms cubic-bezier(0.22, 0.61, 0.36, 1) both;
+}
+
+.enterFromLeft {
+  z-index: 2;
+  animation: slideInLeft 650ms cubic-bezier(0.22, 0.61, 0.36, 1) both;
+}
+
+.exitToLeft {
+  animation: slideOutLeft 650ms cubic-bezier(0.22, 0.61, 0.36, 1) both;
+}
+
+.exitToRight {
+  animation: slideOutRight 650ms cubic-bezier(0.22, 0.61, 0.36, 1) both;
+}
+
+@keyframes slideInRight {
+  from { transform: translateX(100%); }
+  to { transform: translateX(0); }
+}
+
+@keyframes slideInLeft {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(0); }
+}
+
+@keyframes slideOutLeft {
+  from { transform: translateX(0); }
+  to { transform: translateX(-100%); }
+}
+
+@keyframes slideOutRight {
+  from { transform: translateX(0); }
+  to { transform: translateX(100%); }
+}
+
+@media (max-width: 1100px) {
+  .banner {
+    aspect-ratio: auto;
+    min-height: 680px;
+  }
+
+  .slideContent {
+    display: flex;
+    min-height: 680px;
+    height: auto;
+    flex-direction: column;
+    justify-content: center;
+    align-items: stretch;
+    gap: 30px;
+    padding: 42px 68px 76px;
+  }
+
+  .leftContent { max-width: 900px; }
+  .bannerTitle { font-size: clamp(36px, 6vw, 64px); }
+  .bannerSubtitle { margin-top: 20px; font-size: clamp(15px, 2vw, 20px); }
+  .brandPill { margin-bottom: 20px; }
+  .buttonRow { margin-top: 26px; }
+  .rightContent { justify-content: flex-start; }
+  .glassPanel { max-width: 720px; padding: 24px; }
+  .glassBrand { margin-bottom: 12px; }
+  .glassHeading { font-size: 30px; }
+  .glassDescription { margin-top: 12px; }
+  .featureGrid { margin-top: 18px; }
+  .arrow { width: 42px; height: 42px; font-size: 25px; }
+  .previous { left: 10px; }
+  .next { right: 10px; }
+}
+
+@media (max-width: 600px) {
+  .banner { min-height: 720px; }
+
+  .slideContent {
+    min-height: 720px;
+    gap: 24px;
+    padding: 34px 48px 72px;
+  }
+
+  .brandPill { margin-bottom: 16px; padding: 8px 13px; font-size: 11px; }
+  .bannerTitle { font-size: clamp(30px, 8.5vw, 42px); line-height: 1.1; }
+  .bannerSubtitle { margin-top: 16px; font-size: 14px; line-height: 1.45; }
+  .buttonRow { gap: 10px; margin-top: 20px; }
+  .primaryButton, .secondaryButton { min-height: 48px; padding: 12px 14px; font-size: 13px; }
+  .glassPanel { padding: 18px; border-radius: 20px; }
+  .glassHeading { font-size: 25px; }
+  .glassDescription { font-size: 13px; }
+  .featureGrid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; margin-top: 15px; }
+  .featureTile { min-height: 68px; padding: 10px 4px; border-radius: 11px; }
+  .featureTile strong { font-size: 13px; }
+  .featureTile span { margin-top: 5px; font-size: 10px; }
+  .arrow { top: auto; bottom: 18px; width: 36px; height: 36px; transform: none; }
+  .previous { left: 10px; }
+  .next { right: 10px; }
+  .dots { bottom: 27px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .enterFromRight, .enterFromLeft, .exitToLeft, .exitToRight {
+    animation-duration: 1ms;
+  }
+}
+
+
+/* Feature tile count layouts: use the whole available row for 1 or 2 tiles. */
+.featureGridOne { grid-template-columns: minmax(0, 1fr); }
+.featureGridTwo { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.featureGridThree { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.featureGridOne .featureTile { min-height: 112px; }
+.featureGridTwo .featureTile { min-height: 104px; }
+.featureGridThree .featureTile { min-height: 90px; }
+.glassPanel { background-color: rgba(130, 135, 143, .24); }

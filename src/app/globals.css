@@ -24,3 +24,443 @@ body {
   color: var(--foreground);
   font-family: Arial, Helvetica, sans-serif;
 }
+
+/* ========================================
+   DEALSTACK HOMEPAGE BANNER
+   Desktop ratio: 1920 x 650
+   Mobile: responsive height
+======================================== */
+
+.home-banner {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  width: 100%;
+  aspect-ratio: auto;
+  min-height: 560px;
+  background: #101827;
+  color: #f8fafc;
+}
+
+.home-banner-layer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+
+.home-banner-content {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: 1.15fr 0.85fr;
+  align-items: center;
+  gap: 40px;
+  width: 100%;
+  height: 100%;
+  min-height: 560px;
+  padding: 64px 5%;
+}
+
+.home-banner-copy {
+  min-width: 0;
+  max-width: 950px;
+}
+
+.home-banner-brand-pill {
+  display: inline-flex;
+  align-items: center;
+  margin-bottom: 28px;
+  padding: 10px 18px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  color: #f8fafc;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.home-banner-title {
+  margin: 0;
+  color: #fff;
+  font-size: clamp(38px, 4.3vw, 80px);
+  font-weight: 900;
+  line-height: 1.08;
+  letter-spacing: -0.04em;
+  overflow-wrap: anywhere;
+}
+
+.home-banner-subtitle {
+  margin-top: 28px;
+  max-width: 750px;
+  color: #dbe2ec;
+  font-size: clamp(16px, 1.5vw, 24px);
+  line-height: 1.55;
+}
+
+.home-banner-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+  margin-top: 40px;
+}
+
+.home-banner-primary-button,
+.home-banner-secondary-button {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 64px;
+  padding: 16px 30px;
+  border-radius: 12px;
+  font-size: 18px;
+  font-weight: 800;
+  text-decoration: none;
+  transition:
+    background 200ms ease,
+    border-color 200ms ease,
+    color 200ms ease,
+    transform 200ms ease;
+}
+
+.home-banner-primary-button {
+  background: #fff;
+  color: #101827;
+}
+
+.home-banner-primary-button:hover {
+  background: #f1f5f9;
+  transform: translateY(-2px);
+}
+
+.home-banner-secondary-button {
+  border: 1px solid rgba(255, 255, 255, 0.32);
+  background: transparent;
+  color: #fff;
+}
+
+.home-banner-secondary-button:hover {
+  border-color: #facc15;
+  color: #facc15;
+  transform: translateY(-2px);
+}
+
+/* Right glass panel */
+
+.home-banner-glass-wrap {
+  display: flex;
+  justify-content: flex-end;
+  min-width: 0;
+}
+
+.home-banner-glass {
+  width: min(100%, 700px);
+  padding: 44px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 32px;
+  background: rgba(255, 255, 255, 0.075);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  box-shadow: 0 20px 70px rgba(0, 0, 0, 0.15);
+}
+
+.home-banner-glass-brand {
+  margin: 0;
+  color: #cbd5e1;
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 0.22em;
+}
+
+.home-banner-glass-heading {
+  margin-top: 20px;
+  color: #fff;
+  font-size: clamp(28px, 2.4vw, 42px);
+  font-weight: 800;
+  line-height: 1.3;
+}
+
+.home-banner-glass-description {
+  margin-top: 24px;
+  color: #cbd5e1;
+  font-size: 17px;
+  line-height: 1.6;
+}
+
+.home-banner-feature-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  margin-top: 36px;
+}
+
+.home-banner-feature {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 20px 10px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 18px;
+  background: rgba(0, 0, 0, 0.16);
+  text-align: center;
+}
+
+.home-banner-feature strong {
+  color: #fff;
+  font-size: 23px;
+  font-weight: 800;
+}
+
+.home-banner-feature span {
+  color: #94a3b8;
+  font-size: 14px;
+}
+
+/* Carousel arrows */
+
+.home-banner-arrow {
+  position: absolute;
+  z-index: 10;
+  top: 50%;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  width: 56px;
+  height: 56px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.35);
+  color: white;
+  font-size: 32px;
+  line-height: 1;
+  transform: translateY(-50%);
+  transition: all 200ms ease;
+}
+
+.home-banner-arrow:hover:not(:disabled) {
+  border-color: #facc15;
+  background: #facc15;
+  color: #101827;
+}
+
+.home-banner-arrow:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.home-banner-arrow-left {
+  left: 30px;
+}
+
+.home-banner-arrow-right {
+  right: 30px;
+}
+
+/* Pagination */
+
+.home-banner-dots {
+  position: absolute;
+  z-index: 10;
+  bottom: 24px;
+  left: 50%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.22);
+  transform: translateX(-50%);
+}
+
+.home-banner-dot {
+  width: 11px;
+  height: 11px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.55);
+  transition: all 250ms ease;
+}
+
+.home-banner-dot-active {
+  width: 36px;
+  background: #facc15;
+}
+
+.home-banner-dot:disabled {
+  cursor: not-allowed;
+}
+
+/* Directional slide animations */
+
+.home-banner-enter-right {
+  animation: ds-banner-enter-right 650ms cubic-bezier(0.22, 0.61, 0.36, 1) both;
+  z-index: 2;
+}
+
+.home-banner-enter-left {
+  animation: ds-banner-enter-left 650ms cubic-bezier(0.22, 0.61, 0.36, 1) both;
+  z-index: 2;
+}
+
+.home-banner-exit-left {
+  animation: ds-banner-exit-left 650ms cubic-bezier(0.22, 0.61, 0.36, 1) both;
+}
+
+.home-banner-exit-right {
+  animation: ds-banner-exit-right 650ms cubic-bezier(0.22, 0.61, 0.36, 1) both;
+}
+
+@keyframes ds-banner-enter-right {
+  from {
+    transform: translateX(100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+@keyframes ds-banner-enter-left {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+@keyframes ds-banner-exit-left {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-100%);
+  }
+}
+
+@keyframes ds-banner-exit-right {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(100%);
+  }
+}
+
+/* No-banner state */
+
+.home-banner-empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 300px;
+  background: #101827;
+  color: #94a3b8;
+}
+
+.home-banner-empty-inner {
+  padding: 32px;
+  text-align: center;
+}
+
+/* Desktop: strict 1920 x 650 aspect ratio */
+@media (min-width: 768px) {
+  .home-banner {
+    aspect-ratio: 1920 / 650;
+    min-height: 0;
+  }
+
+  .home-banner-content {
+    min-height: 0;
+    padding: 5%;
+  }
+}
+
+/* Tablet and mobile */
+@media (max-width: 767px) {
+  .home-banner {
+    min-height: 600px;
+  }
+
+  .home-banner-content {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: stretch;
+    gap: 28px;
+    min-height: 600px;
+    padding: 64px 24px 84px;
+  }
+
+  .home-banner-copy {
+    max-width: none;
+  }
+
+  .home-banner-brand-pill {
+    margin-bottom: 20px;
+    padding: 8px 13px;
+    font-size: 12px;
+  }
+
+  .home-banner-title {
+    font-size: clamp(36px, 10vw, 54px);
+  }
+
+  .home-banner-subtitle {
+    margin-top: 18px;
+    font-size: 16px;
+  }
+
+  .home-banner-buttons {
+    gap: 12px;
+    margin-top: 26px;
+  }
+
+  .home-banner-primary-button,
+  .home-banner-secondary-button {
+    min-height: 54px;
+    padding: 13px 18px;
+    font-size: 15px;
+  }
+
+  .home-banner-glass-wrap {
+    display: none;
+  }
+
+  .home-banner-arrow {
+    top: auto;
+    bottom: 22px;
+    width: 42px;
+    height: 42px;
+    font-size: 26px;
+    transform: none;
+  }
+
+  .home-banner-arrow-left {
+    left: 20px;
+  }
+
+  .home-banner-arrow-right {
+    right: 20px;
+  }
+
+  .home-banner-dots {
+    bottom: 30px;
+    gap: 8px;
+  }
+}
+
+/* Reduced motion accessibility */
+@media (prefers-reduced-motion: reduce) {
+  .home-banner-enter-right,
+  .home-banner-enter-left,
+  .home-banner-exit-left,
+  .home-banner-exit-right {
+    animation-duration: 1ms;
+  }
+}
