@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
@@ -7,6 +8,7 @@ import Navbar from "@/components/Navbar";
 import ProductCard from "@/components/ProductCard";
 import CategoryCard from "@/components/CategoryCard";
 import Footer from "@/components/Footer";
+import HomeSubcategories from "@/components/HomeSubcategories";
 import HomeBanner, { type Banner } from "@/components/HomeBanner";
 
 type Product = {
@@ -121,49 +123,10 @@ export default function Home() {
     <main className="min-h-screen bg-white text-slate-900">
       <Navbar />
 
+      <HomeSubcategories />
+
       {/* Homepage banner: content is loaded from the existing banner manager. */}
       <HomeBanner banners={banners} />
-
-      {/* Shop by Category */}
-      <section
-        id="shop-categories"
-        className="mx-auto max-w-7xl scroll-mt-6 px-5 py-14 sm:px-8 md:py-16"
-      >
-        <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <p className="text-sm font-bold uppercase tracking-[.18em] text-yellow-600">
-              Browse the store
-            </p>
-            <h2 className="mt-2 text-3xl font-black sm:text-4xl">
-              Shop by Category
-            </h2>
-            <p className="mt-3 text-slate-500">
-              Find the right equipment for your setup.
-            </p>
-          </div>
-
-          <Link
-            href="/products"
-            className="font-bold text-slate-800 hover:text-yellow-700"
-          >
-            All products →
-          </Link>
-        </div>
-
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {categories.map((category) => (
-            <div
-              key={category}
-              className="[&>button]:h-full [&>button]:border-slate-200 [&>button]:bg-slate-50 [&>button]:text-slate-900 [&>button]:hover:border-yellow-400 [&>button]:hover:bg-yellow-50"
-            >
-              <CategoryCard
-                title={category}
-                onClick={() => selectCategory(category)}
-              />
-            </div>
-          ))}
-        </div>
-      </section>
 
       {/* Search and sorting */}
       <section className="border-y border-slate-200 bg-slate-50 px-5 py-8 sm:px-8">
@@ -259,6 +222,47 @@ export default function Home() {
           );
         })}
       </div>
+
+      {/* SHOP BY CATEGORY — MOVED BELOW ALL FEATURED COLLECTIONS */}
+      <section
+        id="shop-categories"
+        className="mx-auto max-w-7xl scroll-mt-6 px-5 py-14 sm:px-8 md:py-16"
+      >
+        <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <p className="text-sm font-bold uppercase tracking-[.18em] text-yellow-600">
+              Browse the store
+            </p>
+            <h2 className="mt-2 text-3xl font-black sm:text-4xl">
+              Shop by Category
+            </h2>
+            <p className="mt-3 text-slate-500">
+              Find the right equipment for your setup.
+            </p>
+          </div>
+
+          <Link
+            href="/products"
+            className="font-bold text-slate-800 hover:text-yellow-700"
+          >
+            All products →
+          </Link>
+        </div>
+
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {categories.map((category) => (
+            <div
+              key={category}
+              className="[&>button]:h-full [&>button]:border-slate-200 [&>button]:bg-slate-50 [&>button]:text-slate-900 [&>button]:hover:border-yellow-400 [&>button]:hover:bg-yellow-50"
+            >
+              <CategoryCard
+                title={category}
+                onClick={() => selectCategory(category)}
+              />
+            </div>
+          ))}
+        </div>
+      </section>
 
       <Footer />
     </main>

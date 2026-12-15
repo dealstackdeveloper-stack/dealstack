@@ -8,7 +8,7 @@ import toast from "react-hot-toast";
 import { supabase } from "@/lib/supabase";
 
 const inputClass =
-  "w-full rounded-xl border border-white/10 bg-[#090d15] px-4 py-3.5 text-white placeholder:text-gray-500 outline-none transition focus:border-yellow-400 focus:ring-2 focus:ring-yellow-400/10";
+  "w-full rounded-xl border border-white/10 bg-[#090d15] px-4 py-3 text-white placeholder:text-gray-500 outline-none transition focus:border-yellow-400 focus:ring-2 focus:ring-yellow-400/10";
 
 export default function CustomerLoginPage() {
   const router = useRouter();
@@ -68,68 +68,81 @@ export default function CustomerLoginPage() {
   }
 
   return (
-    <main className="relative flex min-h-screen items-center justify-center overflow-hidden bg-[#080b12] px-4 py-10 text-white sm:px-6">
-      <div className="pointer-events-none absolute -left-32 top-10 h-80 w-80 rounded-full bg-yellow-400/10 blur-[100px]" />
-      <div className="pointer-events-none absolute -right-32 bottom-0 h-96 w-96 rounded-full bg-blue-500/10 blur-[120px]" />
+    // UPDATED: Light outer background; blue card colours remain unchanged
+    <main className="relative flex min-h-screen items-center justify-center overflow-hidden bg-[#F1F5FB] px-4 py-6 sm:px-6">
 
-      <div className="relative grid w-full max-w-5xl overflow-hidden rounded-3xl border border-white/10 bg-[#0e131d] shadow-2xl lg:grid-cols-2">
-        <section className="hidden flex-col justify-between bg-gradient-to-br from-[#171e2b] via-[#101621] to-[#0a0e15] p-10 lg:flex xl:p-14">
+      {/* UPDATED: Removed large decorative background glows */}
+
+      {/* UPDATED: More compact login card */}
+      <div className="relative grid w-full max-w-4xl overflow-hidden rounded-2xl border border-white/10 bg-[#0e131d] text-white shadow-xl lg:grid-cols-2">
+
+        {/* LEFT PANEL — Original blue shades preserved */}
+        <section className="hidden flex-col justify-between bg-gradient-to-br from-[#171e2b] via-[#101621] to-[#0a0e15] p-8 lg:flex xl:p-10">
+
           <Link href="/" className="inline-flex w-fit items-center gap-3">
-            <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-yellow-400 text-xl font-black text-black">
+            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-yellow-400 text-lg font-black text-black">
               D
             </span>
-            <span className="text-2xl font-extrabold tracking-tight">
+            <span className="text-xl font-extrabold tracking-tight">
               dealstack<span className="text-yellow-400">.</span>
             </span>
           </Link>
 
-          <div className="my-12">
-            <span className="rounded-full border border-yellow-400/30 bg-yellow-400/10 px-4 py-2 text-xs font-bold uppercase tracking-[0.2em] text-yellow-300">
+          <div className="my-8">
+            <span className="rounded-full border border-yellow-700/40 bg-yellow-700/10 px-3 py-1.5 text-xs font-bold uppercase tracking-[0.16em] text-yellow-700">
               Welcome back
             </span>
-            <h1 className="mt-7 text-5xl font-extrabold leading-tight">
+
+            {/* UPDATED: Smaller heading */}
+            <h1 className="mt-5 text-4xl font-extrabold leading-tight xl:text-[42px]">
               Your account.
               <br />
-              <span className="text-yellow-400">Your convenience.</span>
+              <span className="text-white">Your convenience.</span>
             </h1>
-            <p className="mt-6 max-w-sm leading-7 text-gray-400">
+
+            <p className="mt-4 max-w-sm text-sm leading-6 text-gray-400">
               Sign in to view your orders, manage your account, and continue
               shopping on Dealstack.
             </p>
           </div>
 
-          <p className="text-sm text-gray-500">
+          <p className="text-xs text-gray-500">
             Good to have you back.
           </p>
         </section>
 
-        <section className="p-6 sm:p-10 lg:p-12">
-          <Link href="/" className="mb-8 inline-flex items-center gap-3 lg:hidden">
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-yellow-400 text-lg font-black text-black">
+        {/* RIGHT PANEL — Compact login form */}
+        <section className="p-6 sm:p-8 lg:p-9">
+
+          <Link href="/" className="mb-6 inline-flex items-center gap-3 lg:hidden">
+            <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-yellow-400 text-base font-black text-black">
               D
             </span>
-            <span className="text-xl font-extrabold">
+            <span className="text-lg font-extrabold">
               dealstack<span className="text-yellow-400">.</span>
             </span>
           </Link>
 
-          <div className="mb-9">
-            <p className="text-sm font-semibold uppercase tracking-[0.2em] text-yellow-400">
+          <div className="mb-6">
+            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-yellow-700">
               Customer account
             </p>
-            <h2 className="mt-3 text-3xl font-extrabold sm:text-4xl">
+
+            <h2 className="mt-2 text-3xl font-extrabold">
               Sign in
             </h2>
-            <p className="mt-3 text-sm leading-6 text-gray-400">
+
+            <p className="mt-2 text-sm text-gray-400">
               Enter your account details to continue.
             </p>
           </div>
 
-          <form onSubmit={handleLogin} className="space-y-5">
+          <form onSubmit={handleLogin} className="space-y-4">
             <div>
-              <label htmlFor="email" className="mb-2 block text-sm font-medium text-gray-300">
+              <label htmlFor="email" className="mb-1.5 block text-sm font-medium text-gray-300">
                 Email address
               </label>
+
               <input
                 id="email"
                 type="email"
@@ -143,10 +156,11 @@ export default function CustomerLoginPage() {
             </div>
 
             <div>
-              <div className="mb-2 flex items-center justify-between gap-3">
+              <div className="mb-1.5 flex items-center justify-between gap-3">
                 <label htmlFor="password" className="text-sm font-medium text-gray-300">
                   Password
                 </label>
+
                 <button
                   type="button"
                   onClick={handleForgotPassword}
@@ -167,7 +181,7 @@ export default function CustomerLoginPage() {
                 className={inputClass}
               />
 
-              <label className="mt-3 flex w-fit cursor-pointer items-center gap-2 text-sm text-gray-400">
+              <label className="mt-2 flex w-fit cursor-pointer items-center gap-2 text-sm text-gray-400">
                 <input
                   type="checkbox"
                   checked={showPassword}
@@ -181,26 +195,29 @@ export default function CustomerLoginPage() {
             <button
               type="submit"
               disabled={loading}
-              className="w-full rounded-xl bg-yellow-400 px-5 py-4 font-bold text-black transition hover:bg-yellow-300 disabled:cursor-not-allowed disabled:opacity-60"
+              className="w-full rounded-xl bg-yellow-400 px-5 py-3.5 font-bold text-black transition hover:bg-yellow-300 disabled:cursor-not-allowed disabled:opacity-60"
             >
               {loading ? "Signing in..." : "Sign in to Dealstack →"}
             </button>
           </form>
 
-          <div className="my-7 flex items-center gap-4">
+          <div className="my-5 flex items-center gap-3">
             <div className="h-px flex-1 bg-white/10" />
-            <span className="text-xs text-gray-500">NEW TO DEALSTACK?</span>
+            <span className="text-[11px] text-gray-500">NEW TO DEALSTACK?</span>
             <div className="h-px flex-1 bg-white/10" />
           </div>
 
           <Link
             href="/signup"
-            className="block w-full rounded-xl border border-white/15 px-5 py-3.5 text-center font-semibold transition hover:border-yellow-400 hover:text-yellow-300"
+            className="block w-full rounded-xl border border-white/15 px-5 py-3 text-center text-sm font-semibold transition hover:border-yellow-400 hover:text-yellow-300"
           >
             Create an account
           </Link>
 
-          <Link href="/" className="mt-7 block text-center text-sm text-gray-400 transition hover:text-white">
+          <Link
+            href="/"
+            className="mt-5 block text-center text-sm text-gray-400 transition hover:text-white"
+          >
             ← Back to shopping
           </Link>
         </section>

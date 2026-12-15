@@ -16,7 +16,8 @@ type IconName =
   | "cart"
   | "user"
   | "logout"
-  | "shield";
+  | "shield"
+  | "search";
 
 function Icon({
   name,
@@ -103,6 +104,14 @@ function Icon({
           <path d="M7.5 12h2.2l1.4-3 2.1 6 1.3-3h2" />
         </svg>
       );
+
+    case "search":
+      return (
+        <svg {...common}>
+          <circle cx="11" cy="11" r="7" />
+          <path d="m20 20-4-4" />
+        </svg>
+      );
   }
 }
 
@@ -113,6 +122,7 @@ export default function Navbar() {
   const [user, setUser] = useState<User | null>(null);
   const [authLoading, setAuthLoading] = useState(true);
   const [signingOut, setSigningOut] = useState(false);
+  const [search, setSearch] = useState("");
 
   const pathname = usePathname();
   const router = useRouter();
@@ -165,6 +175,20 @@ export default function Navbar() {
     });
   };
 
+  // Search sends the query to the existing Products catalogue.
+  function handleSearch(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const query = search.trim();
+
+    if (!query) {
+      router.push("/products");
+      return;
+    }
+
+    closeMenu();
+    router.push(`/products?search=${encodeURIComponent(query)}`);
+  }
+
   async function handleLogout() {
     setSigningOut(true);
 
@@ -189,83 +213,76 @@ export default function Navbar() {
 
   return (
     <nav className="sticky top-0 z-50 border-b border-white/10 bg-[#080b12] text-white shadow-lg shadow-white/20">
-      <div className="mx-auto flex min-h-[76px] max-w-[1600px] items-center justify-between gap-4 px-4 py-3 sm:px-6 lg:px-8">
-        {/* Dealstack brand logo */}
+
+      {/* MAIN NAVIGATION ROW */}
+      <div className="mx-auto flex min-h-[72px] max-w-[1600px] items-center gap-3 px-4 py-3 sm:gap-5 sm:px-6 lg:px-8">
+
+        {/* BRAND LOGO */}
         <Link
           href="/"
           onClick={closeMenu}
           aria-label="Dealstack home"
           className="group flex shrink-0 items-center gap-2.5"
         >
-          <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-yellow-400 text-black shadow-md shadow-yellow-400/10 transition duration-300 group-hover:rotate-3 group-hover:scale-105">
+          <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-yellow-400 text-black shadow-md shadow-yellow-400/10 transition duration-300 group-hover:rotate-3 group-hover:scale-105">
             <Icon name="shield" className="h-7 w-7" />
           </span>
 
-          <span className="text-[25px] font-black tracking-tight sm:text-3xl">
+          <span className="text-xl font-black tracking-tight sm:text-2xl">
             Deal<span className="text-yellow-400">stack</span>
           </span>
         </Link>
 
-        {/* Desktop navigation */}
-        <ul className="hidden items-center gap-5 md:flex xl:gap-8">
-          <li>
-            <Link href="/" className={navLinkClass}>
-              <Icon name="home" className="h-[18px] w-[18px]" />
-              Home
-            </Link>
-          </li>
+        {/* DESKTOP SEARCH */}
+        <form
+          onSubmit={handleSearch}
+          className="mx-auto hidden max-w-2xl flex-1 md:flex"
+        >
+          {/* NEW SEARCH FIELD COLORS — white field and existing yellow brand accent */}
+          <div className="flex w-full overflow-hidden rounded-xl border border-white/15 bg-white focus-within:ring-2 focus-within:ring-yellow-400">
+            <input
+              type="search"
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+              placeholder="Search cameras, switches, hard disks..."
+              aria-label="Search products"
+              className="min-w-0 flex-1 bg-white px-4 py-3 text-sm text-slate-900 outline-none placeholder:text-slate-400"
+            />
 
-          <li>
-            <Link href="/products" className={navLinkClass}>
-              <Icon name="package" className="h-[18px] w-[18px]" />
-              Products
-            </Link>
-          </li>
-
-          <li>
             <button
-              type="button"
-              onClick={() => goToSection("shop-categories")}
-              className={navLinkClass}
+              type="submit"
+              aria-label="Search"
+              className="flex w-14 shrink-0 items-center justify-center bg-yellow-400 text-black transition hover:bg-yellow-300"
             >
-              <Icon name="grid" className="h-[18px] w-[18px]" />
-              Categories
+              <Icon name="search" className="h-5 w-5" />
             </button>
-          </li>
+          </div>
+        </form>
 
-          <li>
-            <Link href="/contact" className={navLinkClass}>
-              <Icon name="mail" className="h-[18px] w-[18px]" />
-              Contact
-            </Link>
-          </li>
-        </ul>
+        {/* CART AND ACCOUNT ACTIONS */}
+        <div className="ml-auto flex shrink-0 items-center gap-2 sm:gap-3">
 
-        {/* Cart and account actions */}
-        <div className="flex shrink-0 items-center gap-2 sm:gap-3">
-          {/* Shopping cart */}
           <Link
             href="/cart"
             onClick={closeMenu}
             aria-label={`Shopping cart, ${totalItems} items`}
-            className="relative inline-flex h-11 items-center gap-2 rounded-xl border border-white/15 bg-white/5 px-3 font-semibold transition hover:border-yellow-400 hover:bg-yellow-400/10 sm:px-4"
+            className="relative inline-flex h-10 items-center gap-2 rounded-xl border border-white/15 bg-white/5 px-3 font-semibold transition hover:border-yellow-400 hover:bg-yellow-400/10 sm:px-4"
           >
             <Icon name="cart" className="h-5 w-5 text-yellow-400" />
             <span className="hidden sm:inline">Cart</span>
 
-            <span className="absolute -right-2 -top-2 flex h-5 min-w-5 items-center justify-center rounded-full bg-yellow-400 px-1 text-[11px] font-black text-black ring-2 ring-black">
+            <span className="absolute -right-2 -top-2 flex h-5 min-w-5 items-center justify-center rounded-full bg-yellow-400 px-1 text-[11px] font-black text-black ring-2 ring-[#080b12]">
               {totalItems}
             </span>
           </Link>
 
-          {/* Desktop account controls */}
           {!authLoading &&
             (user ? (
               <div className="hidden items-center gap-2 md:flex">
                 <Link
                   href="/account"
                   title={user.email ?? "My Account"}
-                  className="flex h-11 max-w-48 items-center gap-2 rounded-xl border border-white/15 bg-white/5 px-3 transition hover:border-yellow-400 hover:bg-white/10"
+                  className="flex h-10 max-w-48 items-center gap-2 rounded-xl border border-white/15 bg-white/5 px-3 transition hover:border-yellow-400 hover:bg-white/10"
                 >
                   <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-yellow-400 text-black">
                     <Icon name="user" className="h-4 w-4" />
@@ -282,19 +299,17 @@ export default function Navbar() {
                   type="button"
                   onClick={handleLogout}
                   disabled={signingOut}
-                  className="inline-flex h-11 items-center gap-2 rounded-xl bg-white px-3 text-sm font-bold text-black transition hover:bg-yellow-400 disabled:opacity-50"
+                  className="inline-flex h-10 items-center gap-2 rounded-xl bg-white px-3 text-sm font-bold text-black transition hover:bg-yellow-400 disabled:opacity-50"
                 >
                   <Icon name="logout" className="h-4 w-4" />
-                  <span>
-                    {signingOut ? "Logging out..." : "Log out"}
-                  </span>
+                  <span>{signingOut ? "Logging out..." : "Log out"}</span>
                 </button>
               </div>
             ) : (
               <div className="hidden items-center gap-2 md:flex">
                 <Link
                   href="/customer-login"
-                  className="inline-flex h-11 items-center gap-2 rounded-xl border border-white/20 px-3 text-sm font-semibold transition hover:border-yellow-400 hover:text-yellow-400"
+                  className="inline-flex h-10 items-center gap-2 rounded-xl border border-white/20 px-3 text-sm font-semibold transition hover:border-yellow-400 hover:text-yellow-400"
                 >
                   <Icon name="user" className="h-4 w-4" />
                   Log in
@@ -302,20 +317,75 @@ export default function Navbar() {
               </div>
             ))}
 
-          {/* Mobile menu toggle */}
+          {/* MOBILE MENU BUTTON */}
           <button
             type="button"
             onClick={() => setMenuOpen(!menuOpen)}
             aria-label={menuOpen ? "Close menu" : "Open menu"}
             aria-expanded={menuOpen}
-            className="flex h-11 w-11 items-center justify-center rounded-xl border border-white/15 text-2xl transition hover:border-yellow-400 hover:text-yellow-400 md:hidden"
+            className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/15 text-2xl transition hover:border-yellow-400 hover:text-yellow-400 md:hidden"
           >
             {menuOpen ? "×" : "☰"}
           </button>
         </div>
       </div>
 
-      {/* Mobile navigation menu */}
+      {/* MOBILE SEARCH */}
+      <div className="px-4 pb-3 md:hidden">
+        <form onSubmit={handleSearch}>
+          {/* NEW SEARCH FIELD COLORS — white field and existing yellow brand accent */}
+          <div className="flex overflow-hidden rounded-xl border border-white/15 bg-white">
+            <input
+              type="search"
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+              placeholder="Search products..."
+              aria-label="Search products"
+              className="min-w-0 flex-1 bg-white px-3 py-2.5 text-sm text-slate-900 outline-none placeholder:text-slate-400"
+            />
+
+            <button
+              type="submit"
+              aria-label="Search"
+              className="flex w-12 items-center justify-center bg-yellow-400 text-black"
+            >
+              <Icon name="search" className="h-5 w-5" />
+            </button>
+          </div>
+        </form>
+      </div>
+
+      {/* SECONDARY NAVIGATION ROW */}
+      <div className="hidden border-t border-white/10 md:block">
+        <div className="mx-auto flex max-w-[1600px] items-center justify-center gap-8 px-6 py-1.5 lg:px-8">
+
+          <Link href="/" className={navLinkClass}>
+            <Icon name="home" className="h-4 w-4" />
+            Home
+          </Link>
+
+          <Link href="/products" className={navLinkClass}>
+            <Icon name="package" className="h-4 w-4" />
+            Products
+          </Link>
+
+          <button
+            type="button"
+            onClick={() => goToSection("shop-categories")}
+            className={navLinkClass}
+          >
+            <Icon name="grid" className="h-4 w-4" />
+            Categories
+          </button>
+
+          <Link href="/contact" className={navLinkClass}>
+            <Icon name="mail" className="h-4 w-4" />
+            Contact
+          </Link>
+        </div>
+      </div>
+
+      {/* MOBILE NAVIGATION MENU */}
       {menuOpen && (
         <div className="border-t border-white/10 bg-black px-5 py-5 shadow-xl md:hidden">
           <ul className="flex flex-col gap-1">

@@ -68,25 +68,23 @@ export default function ContactPage() {
 
   return (
     <>
-      {/* Navbar */}
       <Navbar />
 
       <main className="bg-white text-gray-900">
-        {/* ================= HERO SECTION ================= */}
-        <section className="bg-[#101621] px-4 py-10 text-white sm:px-6 lg:px-8">
+        {/* HERO SECTION */}
+        <section className="bg-[#101621] px-4 py-7 text-white sm:px-6 lg:px-8">
           <div className="mx-auto max-w-6xl">
-            {/* Hero Heading */}
             <header className="max-w-3xl">
-              <p className="text-sm font-bold uppercase tracking-[0.22em] text-yellow-400">
+              <p className="text-sm font-bold uppercase tracking-[0.22em] text-yellow-700">
                 We are here to help
               </p>
 
-              <h1 className="mt-4 text-4xl font-extrabold tracking-tight sm:text-5xl md:text-6xl">
-                <span className="text-white-400">Let’s talk.</span>{" "}
-                <span className="text-yellow-400">We’re listening.</span>
+              <h1 className="mt-3 text-3xl font-extrabold tracking-tight sm:text-4xl md:text-5xl">
+                <span className="text-white">Let’s talk.</span>{" "}
+                <span className="text-white">We’re listening.</span>
               </h1>
 
-              <p className="mt-5 max-w-2xl text-base leading-7 text-gray-400 sm:text-lg">
+              <p className="mt-3 max-w-2xl text-sm leading-6 text-gray-400 sm:text-base">
                 Questions about a product, an order, delivery, or a business
                 enquiry? Contact our team and we’ll help you find the right
                 solution.
@@ -95,18 +93,20 @@ export default function ContactPage() {
           </div>
         </section>
 
-        {/* ================= CONTACT SECTION ================= */}
+        {/* CONTACT SECTION */}
         <section className="bg-white px-4 py-12 sm:px-6 lg:px-8">
           <div className="mx-auto max-w-6xl">
             <div className="grid grid-cols-1 gap-6 lg:grid-cols-5 lg:gap-8">
-              {/* Contact Information */}
+              {/* CONTACT INFORMATION */}
               <aside className="space-y-5 lg:col-span-2">
                 <section className="rounded-2xl border border-white/10 bg-[#101621] p-6 text-white sm:p-8">
                   <p className="text-sm font-bold uppercase tracking-[0.15em] text-yellow-400">
                     Contact information
                   </p>
 
-                  <h2 className="mt-3 text-2xl font-bold">Get in touch</h2>
+                  <h2 className="mt-3 text-2xl font-bold">
+                    Get in touch
+                  </h2>
 
                   <p className="mt-3 text-sm leading-7 text-gray-400">
                     Choose the right enquiry type. For order-related questions,
@@ -114,7 +114,7 @@ export default function ContactPage() {
                   </p>
 
                   <div className="mt-8 space-y-6">
-                    {/* Email */}
+                    {/* EMAIL */}
                     <div className="flex gap-4">
                       <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-yellow-400/20 bg-yellow-400/10 text-lg text-yellow-400">
                         @
@@ -134,7 +134,7 @@ export default function ContactPage() {
                       </div>
                     </div>
 
-                    {/* Website */}
+                    {/* WEBSITE */}
                     <div className="flex gap-4">
                       <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-yellow-400/20 bg-yellow-400/10 text-lg text-yellow-400">
                         ↗
@@ -155,9 +155,11 @@ export default function ContactPage() {
                     </div>
                   </div>
 
-                  {/* Order Assistance */}
+                  {/* ORDER ASSISTANCE */}
                   <div className="mt-8 rounded-xl border border-white/10 bg-[#090d15] p-5">
-                    <h3 className="font-bold">Need order assistance?</h3>
+                    <h3 className="font-bold">
+                      Need order assistance?
+                    </h3>
 
                     <p className="mt-2 text-sm leading-6 text-gray-400">
                       Check your order history and keep your order ID handy
@@ -174,7 +176,7 @@ export default function ContactPage() {
                 </section>
               </aside>
 
-              {/* Enquiry Form */}
+              {/* ENQUIRY FORM */}
               <section className="rounded-2xl border border-gray-200 bg-[#101621] p-6 text-white sm:p-8 lg:col-span-3">
                 <div className="mb-8">
                   <p className="text-sm font-bold uppercase tracking-[0.15em] text-yellow-400">
@@ -191,7 +193,7 @@ export default function ContactPage() {
                   </p>
                 </div>
 
-                {/* Success Message */}
+                {/* SUCCESS MESSAGE */}
                 {status === "success" && (
                   <div
                     role="status"
@@ -202,7 +204,7 @@ export default function ContactPage() {
                   </div>
                 )}
 
-                {/* Error Message */}
+                {/* ERROR MESSAGE */}
                 {status === "error" && (
                   <div
                     role="alert"
@@ -213,7 +215,7 @@ export default function ContactPage() {
                 )}
 
                 <form onSubmit={handleSubmit} className="space-y-5">
-                  {/* Name & Email */}
+                  {/* NAME & EMAIL */}
                   <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
                     <div>
                       <label
@@ -261,7 +263,7 @@ export default function ContactPage() {
                     </div>
                   </div>
 
-                  {/* Phone & Enquiry Type */}
+                  {/* PHONE & ENQUIRY TYPE */}
                   <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
                     <div>
                       <label
@@ -305,37 +307,30 @@ export default function ContactPage() {
                         <option value="" disabled>
                           Select enquiry type
                         </option>
-
                         <option value="Product Enquiry">
                           Product enquiry
                         </option>
-
                         <option value="Order Status">
                           Order status
                         </option>
-
                         <option value="Shipping and Delivery">
                           Shipping and delivery
                         </option>
-
                         <option value="Return or Replacement">
                           Return or replacement
                         </option>
-
                         <option value="Payment Enquiry">
                           Payment enquiry
                         </option>
-
                         <option value="Business Enquiry">
                           Business enquiry
                         </option>
-
                         <option value="Other">Other</option>
                       </select>
                     </div>
                   </div>
 
-                  {/* Message */}
+                  {/* MESSAGE */}
                   <div>
                     <div className="mb-2 flex items-center justify-between gap-3">
                       <label
@@ -365,7 +360,7 @@ export default function ContactPage() {
                     />
                   </div>
 
-                  {/* Submit Button */}
+                  {/* SUBMIT BUTTON */}
                   <button
                     type="submit"
                     disabled={status === "loading"}
@@ -383,7 +378,7 @@ export default function ContactPage() {
               </section>
             </div>
 
-            {/* Back to Shopping */}
+            {/* BACK TO SHOPPING */}
             <div className="mt-10 border-t border-gray-200 pt-6 text-center text-sm text-gray-500">
               <Link href="/" className="transition hover:text-yellow-400">
                 ← Back to shopping
@@ -393,7 +388,6 @@ export default function ContactPage() {
         </section>
       </main>
 
-      {/* Footer */}
       <Footer />
     </>
   );

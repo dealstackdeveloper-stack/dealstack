@@ -62,11 +62,17 @@ export default function ProductsPage() {
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
 
+  // UPDATED: Read search, category and subcategory from URL.
+  // Supports Navbar searches and homepage quick-category links.
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
+
     setSelectedCategory(params.get("category") || "All");
+    setSelectedSubcategory(params.get("subcategory") || "All");
+    setSearch(params.get("search") || "");
   }, []);
 
+  // Fetch products from Supabase.
   useEffect(() => {
     let cancelled = false;
 
@@ -111,6 +117,7 @@ export default function ProductsPage() {
     };
   }, []);
 
+  // Available brands.
   const brands = useMemo(() => {
     return Array.from(
       new Set(
@@ -121,6 +128,7 @@ export default function ProductsPage() {
     ).sort();
   }, [products]);
 
+  // Available subcategories.
   const subcategories = useMemo(() => {
     const databaseSubcategories = Array.from(
       new Set(
@@ -145,33 +153,44 @@ export default function ProductsPage() {
     return SUBCATEGORY_OPTIONS[selectedCategory] || ["All"];
   }, [products, selectedCategory]);
 
+  // UPDATED: Combined filtering logic.
   const filteredProducts = useMemo(() => {
     let result = products.filter((product) => {
+      const title = String(product.title ?? "").toLowerCase();
+      const category = String(product.category ?? "").toLowerCase();
+      const brand = String(product.brand ?? "").toLowerCase();
+      const subcategory = String(product.subcategory ?? "").toLowerCase();
+      const slug = String(product.slug ?? "").toLowerCase();
+
       const matchesCategory =
         selectedCategory === "All" ||
         product.category === selectedCategory;
 
+      const selectedSubcategoryText =
+        selectedSubcategory.toLowerCase();
+
       const matchesSubcategory =
         selectedSubcategory === "All" ||
-        product.subcategory === selectedSubcategory ||
-        product.title
-          .toLowerCase()
-          .includes(selectedSubcategory.toLowerCase());
+        subcategory === selectedSubcategoryText ||
+        title.includes(selectedSubcategoryText);
+
+      const selectedBrandText = selectedBrand.toLowerCase();
 
       const matchesBrand =
         selectedBrand === "All" ||
-        product.brand === selectedBrand ||
-        product.title
-          .toLowerCase()
-          .includes(selectedBrand.toLowerCase());
+        brand === selectedBrandText ||
+        title.includes(selectedBrandText);
 
       const searchText = search.trim().toLowerCase();
 
+      // UPDATED: Search also checks subcategory and product slug.
       const matchesSearch =
         !searchText ||
-        product.title.toLowerCase().includes(searchText) ||
-        product.category.toLowerCase().includes(searchText) ||
-        String(product.brand ?? "").toLowerCase().includes(searchText);
+        title.includes(searchText) ||
+        category.includes(searchText) ||
+        brand.includes(searchText) ||
+        subcategory.includes(searchText) ||
+        slug.includes(searchText);
 
       const price = Number(product.price);
 
@@ -202,7 +221,9 @@ export default function ProductsPage() {
     } else if (sortBy === "price-high") {
       result.sort((a, b) => Number(b.price) - Number(a.price));
     } else if (sortBy === "name") {
-      result.sort((a, b) => a.title.localeCompare(b.title));
+      result.sort((a, b) =>
+        String(a.title ?? "").localeCompare(String(b.title ?? ""))
+      );
     }
 
     return result;
@@ -218,6 +239,7 @@ export default function ProductsPage() {
     sortBy,
   ]);
 
+  // Pagination.
   const totalPages = Math.max(
     1,
     Math.ceil(filteredProducts.length / pageSize)
@@ -230,6 +252,7 @@ export default function ProductsPage() {
     safePage * pageSize
   );
 
+  // Reset pagination when filters change.
   useEffect(() => {
     setCurrentPage(1);
   }, [
@@ -270,12 +293,13 @@ export default function ProductsPage() {
       <Navbar />
 
       <main className="min-h-screen bg-white text-slate-900">
+
         {/* Catalogue header */}
         <section className="border-b border-slate-800 bg-gradient-to-br from-[#101827] to-[#080a0f] text-white">
           <div className="mx-auto max-w-7xl px-5 py-6 sm:px-8 sm:py-8">
             <div className="grid items-center gap-6 lg:grid-cols-[1fr_1.05fr] lg:gap-10">
               <div>
-                <p className="text-xs font-bold uppercase tracking-[0.2em] text-yellow-400">
+                <p className="text-xs font-bold uppercase tracking-[0.2em] text-yellow-700">
                   Dealstack Store
                 </p>
 
@@ -296,7 +320,7 @@ export default function ProductsPage() {
                 )}
               </div>
 
-              {/* Search */}
+              {/* Existing catalogue search */}
               <div className="rounded-2xl border border-white/15 bg-white/5 p-4 shadow-xl sm:p-5">
                 <label
                   htmlFor="product-search"
@@ -325,6 +349,7 @@ export default function ProductsPage() {
         {/* Catalogue and filters */}
         <div className="mx-auto max-w-7xl px-5 py-6 sm:px-8 sm:py-8">
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-[250px_1fr]">
+
             {/* Sidebar */}
             <aside className="h-fit rounded-2xl border border-slate-200 bg-white p-5">
               <div className="flex items-center justify-between">
@@ -451,9 +476,11 @@ export default function ProductsPage() {
                   </p>
 
                   <h2 className="mt-1 text-2xl font-black">
-                    {selectedCategory === "All"
-                      ? "All Products"
-                      : selectedCategory}
+                    {selectedSubcategory !== "All"
+                      ? selectedSubcategory
+                      : selectedCategory === "All"
+                        ? "All Products"
+                        : selectedCategory}
                   </h2>
 
                   <p className="mt-1 text-sm text-slate-500">
@@ -520,9 +547,11 @@ export default function ProductsPage() {
               ) : filteredProducts.length === 0 ? (
                 <div className="rounded-xl bg-slate-50 p-12 text-center">
                   <h3 className="text-xl font-bold">No products found</h3>
+
                   <p className="mt-2 text-sm text-slate-500">
                     Try changing your filters.
                   </p>
+
                   <button
                     onClick={clearFilters}
                     className="mt-5 rounded-lg bg-yellow-400 px-5 py-3 font-bold text-black"
@@ -572,6 +601,7 @@ export default function ProductsPage() {
                           <div className="mt-3 flex items-center justify-between gap-3 border-t border-slate-100 pt-3">
                             <div>
                               <p className="text-xs text-slate-500">Price</p>
+
                               <p className="mt-1 text-lg font-black">
                                 ₹{Number(product.price).toLocaleString("en-IN")}
                               </p>
@@ -636,6 +666,7 @@ export default function ProductsPage() {
                 <h2 className="text-lg font-bold sm:text-xl">
                   Need help choosing the right product?
                 </h2>
+
                 <p className="mt-2 text-sm text-slate-300">
                   Contact our team for product and compatibility assistance.
                 </p>

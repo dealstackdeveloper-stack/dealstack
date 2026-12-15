@@ -1,4 +1,3 @@
-
 "use client";
 
 import { Suspense, useEffect, useState } from "react";
@@ -6,6 +5,8 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { jsPDF } from "jspdf";
 import { supabase } from "@/lib/supabase";
+import Navbar from "@/components/Navbar";
+import Footer from "@/components/Footer";
 
 const BUSINESS_DETAILS = {
   name: "Dealstack",
@@ -34,7 +35,7 @@ type Order = {
 };
 
 function formatINR(value: number) {
-  return `Rs. ${Number(value).toLocaleString("en-IN", {
+  return `₹${Number(value).toLocaleString("en-IN", {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   })}`;
@@ -96,7 +97,7 @@ function SuccessPageContent() {
       setLoading(false);
     }
 
-    loadOrder();
+    void loadOrder();
 
     return () => {
       active = false;
@@ -161,7 +162,6 @@ function SuccessPageContent() {
 
       pdf.setFont("helvetica", "normal");
       pdf.setFontSize(10);
-
       y += addText(`Order number: ${order.id}`, margin, y);
       y += addText(
         `Order date: ${new Date(order.created_at).toLocaleString("en-IN")}`,
@@ -177,16 +177,8 @@ function SuccessPageContent() {
 
       pdf.setFont("helvetica", "normal");
       y += addText(`Name: ${order.customer_name}`, margin, y);
-      y += addText(
-        `Email: ${order.customer_email || "Not provided"}`,
-        margin,
-        y
-      );
-      y += addText(
-        `Phone: ${order.customer_phone || "Not provided"}`,
-        margin,
-        y
-      );
+      y += addText(`Email: ${order.customer_email || "Not provided"}`, margin, y);
+      y += addText(`Phone: ${order.customer_phone || "Not provided"}`, margin, y);
       y += addText(`Delivery address: ${order.address}`, margin, y);
       y += 7;
 
@@ -199,16 +191,12 @@ function SuccessPageContent() {
       pdf.text("Qty", pageWidth - margin - 65, y);
       pdf.text("Unit price", pageWidth - margin - 45, y);
       pdf.text("Amount", pageWidth - margin, y, { align: "right" });
-
       y += 3;
       pdf.line(margin, y, pageWidth - margin, y);
       y += 6;
 
       pdf.setFont("helvetica", "normal");
-
-      const products = Array.isArray(order.products)
-        ? order.products
-        : [];
+      const products = Array.isArray(order.products) ? order.products : [];
 
       for (const product of products) {
         const title = product.title || product.name || "Product";
@@ -219,21 +207,10 @@ function SuccessPageContent() {
         const rowHeight = Math.max(8, titleLines.length * 5 + 3);
 
         ensureSpace(rowHeight + 5);
-
         pdf.text(titleLines, margin, y);
         pdf.text(String(quantity), pageWidth - margin - 65, y);
-        pdf.text(
-          formatINR(unitPrice),
-          pageWidth - margin - 45,
-          y
-        );
-        pdf.text(
-          formatINR(amount),
-          pageWidth - margin,
-          y,
-          { align: "right" }
-        );
-
+        pdf.text(formatINR(unitPrice), pageWidth - margin - 45, y);
+        pdf.text(formatINR(amount), pageWidth - margin, y, { align: "right" });
         y += rowHeight;
       }
 
@@ -252,13 +229,11 @@ function SuccessPageContent() {
       y += 12;
       pdf.setFont("helvetica", "normal");
       pdf.setFontSize(9);
-
       y += addText(
         "This document confirms that an order was recorded by Dealstack. It is not a GST tax invoice or proof of payment.",
         margin,
         y
       );
-
       y += 4;
       addText(
         "GST treatment, applicable taxes, and the final tax invoice must be confirmed separately by Dealstack.",
@@ -266,9 +241,7 @@ function SuccessPageContent() {
         y
       );
 
-      // Add page numbers to every page.
       const pageCount = pdf.getNumberOfPages();
-
       for (let page = 1; page <= pageCount; page++) {
         pdf.setPage(page);
         pdf.setFontSize(8);
@@ -292,101 +265,160 @@ function SuccessPageContent() {
 
   if (loading) {
     return (
-      <main className="flex min-h-screen items-center justify-center bg-black px-6 text-white">
-        <p>Loading your order...</p>
-      </main>
+      <>
+        <Navbar />
+        <main className="flex min-h-[60vh] items-center justify-center bg-white px-6 text-slate-700">
+          <div className="text-center">
+            <div className="mx-auto h-9 w-9 animate-spin rounded-full border-2 border-slate-200 border-t-[#101827]" />
+            <p className="mt-4 text-sm">Loading your order...</p>
+          </div>
+        </main>
+        <Footer />
+      </>
     );
   }
 
   if (!order) {
     return (
-      <main className="flex min-h-screen flex-col items-center justify-center bg-black px-6 text-center text-white">
-        <h1 className="text-3xl font-bold">Order Confirmation</h1>
-        <p className="mt-4 max-w-xl text-gray-400">
-          {errorMessage || "The order could not be loaded."}
-        </p>
-        <Link
-          href="/account"
-          className="mt-8 rounded-xl bg-white px-6 py-3 font-bold text-black"
-        >
-          Go to My Account
-        </Link>
-      </main>
+      <>
+        <Navbar />
+        <main className="flex min-h-[60vh] items-center justify-center bg-white px-5 py-12 text-center">
+          <div className="w-full max-w-lg rounded-2xl border border-slate-200 bg-white p-7 shadow-sm sm:p-9">
+            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-red-50 text-2xl text-red-600">
+              !
+            </div>
+            <h1 className="mt-5 text-2xl font-black text-[#101827]">Order Confirmation</h1>
+            <p className="mt-3 text-sm leading-6 text-slate-600">
+              {errorMessage || "The order could not be loaded."}
+            </p>
+            <Link
+              href="/account"
+              className="mt-7 inline-flex rounded-lg bg-[#101827] px-5 py-3 text-sm font-bold text-white transition hover:bg-[#1c293d]"
+            >
+              Go to My Account
+            </Link>
+          </div>
+        </main>
+        <Footer />
+      </>
     );
   }
 
+  const orderDate = new Date(order.created_at).toLocaleString("en-IN", {
+    dateStyle: "medium",
+    timeStyle: "short",
+  });
+
   return (
-    <main className="flex min-h-screen flex-col items-center justify-center bg-black px-6 py-12 text-center text-white">
-      <div className="w-full max-w-2xl rounded-2xl border border-gray-800 bg-gray-950 p-6 md:p-10">
-        <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full border border-green-500 text-3xl text-green-400">
-          ✓
-        </div>
-
-        <h1 className="mt-6 text-3xl font-extrabold md:text-5xl">
-          Order Placed Successfully
-        </h1>
-
-        <p className="mt-5 text-lg text-gray-400">
-          Thank you for shopping with Dealstack. Your order has been received.
-        </p>
-
-        <div className="mt-8 rounded-xl border border-gray-800 bg-black p-5 text-left">
-          <div className="flex justify-between gap-4">
-            <span className="text-gray-400">Order number</span>
-            <span className="font-bold">#{order.id}</span>
+    <>
+      <Navbar />
+      <main className="min-h-screen bg-white text-slate-900">
+        <section className="bg-[#101827] text-white">
+          <div className="mx-auto max-w-6xl px-5 py-7 sm:px-8 sm:py-9">
+            <p className="text-xs font-bold uppercase tracking-[0.2em] text-yellow-400">
+              Dealstack Store
+            </p>
+            <h1 className="mt-2 text-2xl font-black tracking-tight sm:text-3xl">
+              Order Confirmation
+            </h1>
+            <p className="mt-2 text-sm text-slate-300">
+              Your order details are shown below.
+            </p>
           </div>
+        </section>
 
-          <div className="mt-4 flex justify-between gap-4">
-            <span className="text-gray-400">Order status</span>
-            <span className="font-semibold">{order.status}</span>
-          </div>
+        <div className="mx-auto max-w-5xl px-5 py-8 sm:px-8 sm:py-12">
+          <section className="mx-auto max-w-3xl overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+            <div className="px-5 py-8 text-center sm:px-10 sm:py-10">
+              <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full border-2 border-emerald-500 bg-emerald-50 text-3xl font-semibold text-emerald-600">
+                ✓
+              </div>
+              <p className="mt-5 text-xs font-bold uppercase tracking-[0.18em] text-emerald-700">
+                Order received
+              </p>
+              <h2 className="mt-2 text-3xl font-black tracking-tight text-[#101827] sm:text-4xl">
+                Thank you for your order!
+              </h2>
+              <p className="mx-auto mt-3 max-w-xl text-sm leading-6 text-slate-600 sm:text-base">
+                Your order has been successfully recorded. You can review its details below or download the order confirmation.
+              </p>
+            </div>
 
-          <div className="mt-4 flex justify-between gap-4">
-            <span className="text-gray-400">Order total</span>
-            <span className="font-bold">
-              {formatINR(Number(order.total_price))}
-            </span>
-          </div>
+            <div className="mx-5 rounded-xl border border-slate-200 bg-slate-50 p-5 sm:mx-8 sm:p-6">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-4">
+                <div>
+                  <p className="text-xs text-slate-500">Order number</p>
+                  <p className="mt-1 text-lg font-black text-[#101827]">#{order.id}</p>
+                </div>
+                <span className="inline-flex rounded-full bg-amber-100 px-3 py-1.5 text-xs font-bold text-amber-800">
+                  {order.status}
+                </span>
+              </div>
 
-          <p className="mt-5 text-sm text-gray-500">
-            This confirmation does not verify payment and is not a GST tax invoice.
-          </p>
+              <dl className="mt-4 space-y-4">
+                <div className="flex justify-between gap-4 text-sm">
+                  <dt className="text-slate-500">Order date</dt>
+                  <dd className="text-right font-semibold text-slate-800">{orderDate}</dd>
+                </div>
+                <div className="flex justify-between gap-4 text-sm">
+                  <dt className="text-slate-500">Customer</dt>
+                  <dd className="text-right font-semibold text-slate-800">{order.customer_name}</dd>
+                </div>
+                <div className="flex justify-between gap-4 text-sm">
+                  <dt className="text-slate-500">Items</dt>
+                  <dd className="text-right font-semibold text-slate-800">
+                    {Array.isArray(order.products)
+                      ? order.products.reduce((sum, product) => sum + (Number(product.quantity) || 0), 0)
+                      : 0}
+                  </dd>
+                </div>
+                <div className="flex justify-between gap-4 border-t border-slate-200 pt-4">
+                  <dt className="font-bold text-slate-800">Order total</dt>
+                  <dd className="text-xl font-black text-[#101827]">{formatINR(Number(order.total_price))}</dd>
+                </div>
+              </dl>
+            </div>
+
+            <div className="px-5 pb-7 pt-5 sm:px-8 sm:pb-9">
+              
+
+              <button
+                type="button"
+                onClick={downloadPDF}
+                disabled={generatingPDF}
+                className="flex w-full items-center justify-center gap-2 rounded-xl bg-yellow-400 px-5 py-3.5 text-sm font-extrabold text-black transition hover:bg-yellow-300 disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                {generatingPDF ? "Generating PDF..." : "Download Order Confirmation PDF"}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => window.print()}
+                className="mt-3 w-full rounded-xl border border-slate-300 bg-white px-5 py-3 text-sm font-semibold text-slate-700 transition hover:bg-slate-50"
+              >
+                Print This Page
+              </button>
+
+              <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <Link
+                  href="/products"
+                  className="rounded-xl bg-[#101827] px-5 py-3 text-center text-sm font-bold text-white transition hover:bg-[#1c293d]"
+                >
+                  Continue Shopping
+                </Link>
+                <Link
+                  href="/account"
+                  className="rounded-xl border border-slate-300 px-5 py-3 text-center text-sm font-semibold text-slate-700 transition hover:bg-slate-50"
+                >
+                  View My Account
+                </Link>
+              </div>
+            </div>
+          </section>
         </div>
-
-        <button
-          type="button"
-          onClick={downloadPDF}
-          disabled={generatingPDF}
-          className="mt-8 w-full rounded-xl bg-white px-6 py-4 font-bold text-black transition hover:bg-gray-200 disabled:opacity-50"
-        >
-          {generatingPDF ? "Generating PDF..." : "Download Order Confirmation PDF"}
-        </button>
-
-        <button
-          type="button"
-          onClick={() => window.print()}
-          className="mt-3 w-full rounded-xl border border-gray-700 px-6 py-3 font-semibold hover:bg-gray-900"
-        >
-          Print This Page
-        </button>
-
-        <div className="mt-8 flex flex-col justify-center gap-4 sm:flex-row">
-          <Link
-            href="/"
-            className="rounded-xl bg-white px-6 py-3 font-bold text-black hover:bg-gray-200"
-          >
-            Continue Shopping
-          </Link>
-
-          <Link
-            href="/account"
-            className="rounded-xl border border-gray-700 px-6 py-3 font-semibold hover:bg-gray-900"
-          >
-            My Account
-          </Link>
-        </div>
-      </div>
-    </main>
+      </main>
+      <Footer />
+    </>
   );
 }
 
@@ -394,9 +426,13 @@ export default function SuccessPage() {
   return (
     <Suspense
       fallback={
-        <main className="flex min-h-screen items-center justify-center bg-black px-6 text-white">
-          <p>Loading order confirmation...</p>
-        </main>
+        <>
+          <Navbar />
+          <main className="flex min-h-[60vh] items-center justify-center bg-white px-6 text-slate-700">
+            <p className="text-sm">Loading order confirmation...</p>
+          </main>
+          <Footer />
+        </>
       }
     >
       <SuccessPageContent />
