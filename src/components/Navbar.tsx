@@ -16,7 +16,6 @@ type IconName =
   | "cart"
   | "user"
   | "logout"
-  | "shield"
   | "search";
 
 function Icon({
@@ -97,14 +96,6 @@ function Icon({
         </svg>
       );
 
-    case "shield":
-      return (
-        <svg {...common}>
-          <path d="M12 2.5 21 6v5.5c0 5.3-3.8 8.8-9 10.5-5.2-1.7-9-5.2-9-10.5V6l9-3.5Z" />
-          <path d="M7.5 12h2.2l1.4-3 2.1 6 1.3-3h2" />
-        </svg>
-      );
-
     case "search":
       return (
         <svg {...common}>
@@ -175,7 +166,6 @@ export default function Navbar() {
     });
   };
 
-  // Search sends the query to the existing Products catalogue.
   function handleSearch(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const query = search.trim();
@@ -217,19 +207,23 @@ export default function Navbar() {
       {/* MAIN NAVIGATION ROW */}
       <div className="mx-auto flex min-h-[72px] max-w-[1600px] items-center gap-3 px-4 py-3 sm:gap-5 sm:px-6 lg:px-8">
 
-        {/* BRAND LOGO */}
+        {/* DEALSTACK BRAND LOGO */}
         <Link
           href="/"
           onClick={closeMenu}
           aria-label="Dealstack home"
           className="group flex shrink-0 items-center gap-2.5"
         >
+          {/* D SYMBOL */}
           <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-yellow-400 text-black shadow-md shadow-yellow-400/10 transition duration-300 group-hover:rotate-3 group-hover:scale-105">
-            <Icon name="shield" className="h-7 w-7" />
+            <span className="text-[21px] font-black leading-none tracking-tight">
+              D
+            </span>
           </span>
 
-          <span className="text-xl font-black tracking-tight sm:text-2xl">
-            Deal<span className="text-yellow-400">stack</span>
+          {/* WORDMARK */}
+          <span className="text-xl font-black lowercase tracking-tight sm:text-2xl">
+            dealstack<span className="text-yellow-400">.</span>
           </span>
         </Link>
 
@@ -238,7 +232,6 @@ export default function Navbar() {
           onSubmit={handleSearch}
           className="mx-auto hidden max-w-2xl flex-1 md:flex"
         >
-          {/* NEW SEARCH FIELD COLORS — white field and existing yellow brand accent */}
           <div className="flex w-full overflow-hidden rounded-xl border border-white/15 bg-white focus-within:ring-2 focus-within:ring-yellow-400">
             <input
               type="search"
@@ -333,7 +326,6 @@ export default function Navbar() {
       {/* MOBILE SEARCH */}
       <div className="px-4 pb-3 md:hidden">
         <form onSubmit={handleSearch}>
-          {/* NEW SEARCH FIELD COLORS — white field and existing yellow brand accent */}
           <div className="flex overflow-hidden rounded-xl border border-white/15 bg-white">
             <input
               type="search"
