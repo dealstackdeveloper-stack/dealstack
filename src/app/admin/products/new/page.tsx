@@ -1,47 +1,134 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { supabase } from "@/lib/supabase";
+import toast from "react-hot-toast";
 
-type Specification = { name: string; value: string };
+type SpecificationMap = Record<string, string>;
 type Variant = {
   name: string;
   value: string;
-  sku: string;
-  price: string;
-  stock: string;
   colorHex: string;
   image: string;
-  galleryImages: string;
+  galleryImages: string[];
 };
 
-const inputClass = "w-full rounded-xl border border-gray-700 bg-gray-900 p-4 text-white placeholder:text-gray-500 focus:border-yellow-400 focus:outline-none";
-const labelClass = "mb-2 block text-sm font-medium text-gray-200";
-const sectionClass = "space-y-5 rounded-2xl border border-gray-800 bg-[#101827] p-6";
+type BrandRow = { brand_name: string };
 
-function toLines(value: unknown): string {
-  if (Array.isArray(value)) return value.map((item) => typeof item === "string" ? item : "").filter(Boolean).join("\n");
-  return "";
+const inputClass =
+  "w-full rounded-xl border border-gray-700 bg-gray-900 p-4 text-white placeholder:text-gray-500 focus:border-yellow-400 focus:outline-none";
+const labelClass = "mb-2 block text-sm font-medium text-gray-200";
+const sectionClass =
+  "space-y-5 rounded-2xl border border-gray-800 bg-[#101827] p-6";
+
+const categories = [
+  "Surveillance Systems",
+  "Networking Switches & Routers",
+  "Surveillance Hard Disk",
+  "Gadget & Accessories",
+];
+
+function linesToArray(value: string): string[] {
+  return value
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter(Boolean);
 }
-function toSpecifications(value: unknown): Specification[] {
-  if (Array.isArray(value)) return value.map((item: any) => ({ name: String(item?.name ?? ""), value: String(item?.value ?? "") }));
-  if (value && typeof value === "object") return Object.entries(value as Record<string, unknown>).map(([name, val]) => ({ name, value: String(val ?? "") }));
-  return [{ name: "", value: "" }];
+
+function parseSpecifications(value: string): {
+  specifications: SpecificationMap;
+  invalidLines: string[];
+} {
+  const specifications: SpecificationMap = {};
+  const invalidLines: string[] = [];
+
+  for (const line of linesToArray(value)) {
+    const separators = [" - ", " – ", " — ", ": "];
+    const separator = separators.find((item) => line.includes(item));
+
+    if (!separator) {
+      invalidLines.push(line);
+      continue;
+    }
+
+    const separatorIndex = line.indexOf(separator);
+    const name = line.slice(0, separatorIndex).trim();
+    const specificationValue = line
+      .slice(separatorIndex + separator.length)
+      .trim();
+
+    if (!name || !specificationValue) {
+      invalidLines.push(line);
+      continue;
+    }
+
+    specifications[name] = specificationValue;
+  }
+
+  return { specifications, invalidLines };
 }
-function toVariants(value: unknown): Variant[] {
-  if (!Array.isArray(value)) return [];
-  return value.map((item: any) => ({
-    name: String(item?.name ?? "Color"),
-    value: String(item?.value ?? ""),
-    sku: String(item?.sku ?? ""),
-    price: item?.price == null ? "" : String(item.price),
-    stock: String(item?.stock ?? "0"),
-    colorHex: String(item?.color_hex ?? item?.colorHex ?? ""),
-    image: String(item?.image ?? ""),
-    galleryImages: toLines(item?.gallery_images ?? item?.galleryImages),
-  }));
+
+function imageExtension(file: File): string {
+  const extension = file.name.split(".").pop()?.toLowerCase();
+  if (extension && /^[a-z0-9]{2,5}$/.test(extension)) return extension;
+
+  const mimeExtensions: Record<string, string> = {
+    "image/jpeg": "jpg",
+    "image/png": "png",
+    "image/webp": "webp",
+    "image/gif": "gif",
+    "image/avif": "avif",
+  };
+
+  return mimeExtensions[file.type] || "jpg";
+}
+
+async function uploadProductImage(file: File): Promise<string> {
+  if (!file.type.startsWith("image/")) {
+    throw new Error("Please choose an image file.");
+  }
+
+  if (file.size > 10 * 1024 * 1024) {
+    throw new Error("Each image must be 10 MB or smaller.");
+  }
+
+  const path = `products/${Date.now()}-${crypto.randomUUID()}.${imageExtension(file)}`;
+  const { error } = await supabase.storage
+    .from("product-images")
+    .upload(path, file, {
+      cacheControl: "3600",
+      upsert: false,
+      contentType: file.type,
+    });
+
+  if (error) throw error;
+
+  const { data } = supabase.storage.from("product-images").getPublicUrl(path);
+  return data.publicUrl;
+}
+
+function getPastedImageFile(event: React.ClipboardEvent<HTMLElement>): File | null {
+  for (const item of Array.from(event.clipboardData.items)) {
+    if (item.type.startsWith("image/")) {
+      const file = item.getAsFile();
+      if (file) return file;
+    }
+  }
+
+  return Array.from(event.clipboardData.files).find((file) =>
+    file.type.startsWith("image/")
+  ) ?? null;
+}
+
+function getPastedImageUrl(event: React.ClipboardEvent<HTMLElement>): string {
+  const plainText = event.clipboardData.getData("text/plain").trim();
+  if (/^(https?:\/\/|\/)/i.test(plainText)) return plainText;
+
+  const html = event.clipboardData.getData("text/html");
+  const match = html.match(/<img[^>]+src=["']([^"']+)["']/i);
+  return match?.[1] || "";
 }
 
 export default function NewProductPage() {
@@ -49,165 +136,588 @@ export default function NewProductPage() {
 
   const [title, setTitle] = useState("");
   const [brand, setBrand] = useState("");
+  const [brands, setBrands] = useState<string[]>([]);
+  const [showAddBrand, setShowAddBrand] = useState(false);
+  const [newBrand, setNewBrand] = useState("");
+  const [savingBrand, setSavingBrand] = useState(false);
   const [modelNumber, setModelNumber] = useState("");
-  const [sku, setSku] = useState("");
-  const [category, setCategory] = useState("Surveillance Systems");
+  const [category, setCategory] = useState("");
   const [subcategory, setSubcategory] = useState("");
-  const [price, setPrice] = useState("");
-  const [mrp, setMrp] = useState("");
-  const [gstRate, setGstRate] = useState("18");
-  const [stock, setStock] = useState("0");
+
   const [image, setImage] = useState("");
-  const [galleryImages, setGalleryImages] = useState("");
+  const [galleryImages, setGalleryImages] = useState<string[]>([]);
+  const [galleryImageInput, setGalleryImageInput] = useState("");
+  const [uploadingMainImage, setUploadingMainImage] = useState(false);
+  const [uploadingGalleryImages, setUploadingGalleryImages] = useState(false);
+
   const [shortDescription, setShortDescription] = useState("");
   const [description, setDescription] = useState("");
   const [features, setFeatures] = useState("");
-  const [specifications, setSpecifications] = useState<Specification[]>([{ name: "", value: "" }]);
+  const [specificationsText, setSpecificationsText] = useState("");
   const [variants, setVariants] = useState<Variant[]>([]);
-  const [warranty, setWarranty] = useState("");
-  const [packageContents, setPackageContents] = useState("");
-  const [datasheetUrl, setDatasheetUrl] = useState("");
-  const [deliveryInformation, setDeliveryInformation] = useState("");
-  const [returnPolicy, setReturnPolicy] = useState("");
-  const [isActive, setIsActive] = useState(true);
-  const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
 
+  useEffect(() => {
+    let cancelled = false;
+
+    async function loadBrands() {
+      const [savedBrandsResult, existingProductsResult] = await Promise.all([
+        supabase.from("product_brands").select("brand_name").order("brand_name"),
+        supabase.from("products").select("brand"),
+      ]);
+
+      if (cancelled) return;
+
+      const savedBrands = ((savedBrandsResult.data ?? []) as BrandRow[])
+        .map((row) => row.brand_name)
+        .filter(Boolean);
+      const existingBrands = (existingProductsResult.data ?? [])
+        .map((row: { brand?: string | null }) => row.brand?.trim() || "")
+        .filter(Boolean);
+
+      setBrands(
+        Array.from(new Set([...savedBrands, ...existingBrands])).sort((a, b) =>
+          a.localeCompare(b)
+        )
+      );
+    }
+
+    void loadBrands();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   function updateVariant(index: number, field: keyof Variant, value: string) {
-    setVariants((current) => current.map((variant, i) => i === index ? { ...variant, [field]: value } : variant));
-  }
-  function linesToArray(value: string) {
-    return value.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
+    setVariants((current) =>
+      current.map((variant, i) =>
+        i === index ? { ...variant, [field]: value } : variant
+      )
+    );
   }
 
-  async function createProduct(e: React.FormEvent<HTMLFormElement>) {
+  async function saveBrand() {
+    const cleanBrand = newBrand.trim();
+    if (!cleanBrand) {
+      toast.error("Enter a brand name first.");
+      return;
+    }
+
+    setSavingBrand(true);
+    try {
+      const { error } = await supabase
+        .from("product_brands")
+        .upsert({ brand_name: cleanBrand }, { onConflict: "brand_name" });
+
+      if (error) throw error;
+
+      setBrands((current) =>
+        Array.from(new Set([...current, cleanBrand])).sort((a, b) =>
+          a.localeCompare(b)
+        )
+      );
+      setBrand(cleanBrand);
+      setNewBrand("");
+      setShowAddBrand(false);
+      toast.success("Brand saved to your brand list.");
+    } catch (error) {
+      console.error("Brand save error:", error);
+      toast.error(
+        error instanceof Error
+          ? error.message
+          : "Could not save the brand. Check the Supabase setup."
+      );
+    } finally {
+      setSavingBrand(false);
+    }
+  }
+
+  async function uploadMainImage(file?: File | null) {
+    if (!file) return;
+    setUploadingMainImage(true);
+    try {
+      const url = await uploadProductImage(file);
+      setImage(url);
+      toast.success("Main image uploaded.");
+    } catch (error) {
+      console.error("Main image upload error:", error);
+      toast.error(error instanceof Error ? error.message : "Image upload failed.");
+    } finally {
+      setUploadingMainImage(false);
+    }
+  }
+
+  async function uploadGalleryFiles(files: File[]) {
+    const imageFiles = files.filter((file) => file.type.startsWith("image/"));
+    if (!imageFiles.length) {
+      toast.error("Choose one or more image files.");
+      return;
+    }
+
+    setUploadingGalleryImages(true);
+    try {
+      const urls = await Promise.all(imageFiles.map(uploadProductImage));
+      setGalleryImages((current) => [...current, ...urls]);
+      toast.success(`${urls.length} gallery image(s) uploaded.`);
+    } catch (error) {
+      console.error("Gallery image upload error:", error);
+      toast.error(error instanceof Error ? error.message : "Image upload failed.");
+    } finally {
+      setUploadingGalleryImages(false);
+    }
+  }
+
+  async function handleMainPaste(event: React.ClipboardEvent<HTMLInputElement>) {
+    const file = getPastedImageFile(event);
+    if (file) {
+      event.preventDefault();
+      await uploadMainImage(file);
+      return;
+    }
+
+    const pastedUrl = getPastedImageUrl(event);
+    if (pastedUrl) setImage(pastedUrl);
+  }
+
+  async function handleGalleryPaste(event: React.ClipboardEvent<HTMLInputElement>) {
+    const file = getPastedImageFile(event);
+    if (file) {
+      event.preventDefault();
+      await uploadGalleryFiles([file]);
+      return;
+    }
+
+    const pastedUrl = getPastedImageUrl(event);
+    if (pastedUrl) setGalleryImageInput(pastedUrl);
+  }
+
+  function handleDrop(
+    event: React.DragEvent<HTMLDivElement>,
+    target: "main" | "gallery"
+  ) {
+    event.preventDefault();
+    const files = Array.from(event.dataTransfer.files);
+    if (target === "main") void uploadMainImage(files[0]);
+    else void uploadGalleryFiles(files);
+  }
+
+  async function createDraft(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    const numericPrice = Number(price);
-    const numericMrp = mrp.trim() ? Number(mrp) : null;
-    const numericGst = gstRate.trim() ? Number(gstRate) : null;
-    const numericStock = Number(stock);
-    if (!title.trim() || !category.trim() || !image.trim() || !Number.isFinite(numericPrice) || numericPrice < 0 || !Number.isInteger(numericStock) || numericStock < 0) {
-      alert("Please check the required fields, price and stock quantity.");
+    if (saving) return;
+
+    const cleanTitle = title.trim();
+    const cleanCategory = category.trim();
+    const cleanImage = image.trim();
+
+    if (!cleanTitle || !cleanCategory || !cleanImage) {
+      toast.error("Product title, category and main image are required.");
       return;
     }
-    if (numericMrp !== null && (!Number.isFinite(numericMrp) || numericMrp < 0)) {
-      alert("Please enter a valid MRP."); return;
-    }
-    if (numericGst !== null && (!Number.isFinite(numericGst) || numericGst < 0)) {
-      alert("Please enter a valid GST rate."); return;
+
+    const { specifications, invalidLines } = parseSpecifications(specificationsText);
+    if (invalidLines.length) {
+      toast.error(
+        `Use “Specification - Value” format. Check: ${invalidLines.slice(0, 2).join(", ")}`
+      );
+      return;
     }
 
-    const cleanVariants = variants.filter((v) => v.name.trim() && v.value.trim()).map((v) => ({
-      name: v.name.trim(), value: v.value.trim(), sku: v.sku.trim() || null,
-      price: v.price.trim() ? Number(v.price) : null,
-      stock: v.stock.trim() ? Number(v.stock) : 0,
-      color_hex: v.name.trim().toLowerCase() === "color" ? v.colorHex.trim() || null : null,
-      image: v.image.trim() || null,
-      gallery_images: linesToArray(v.galleryImages),
-    }));
-    if (cleanVariants.some((v) => (v.price !== null && (!Number.isFinite(v.price) || v.price < 0)) || !Number.isInteger(v.stock) || v.stock < 0)) {
-      alert("Please check variant prices and stock quantities."); return;
+    const cleanVariants = variants
+      .filter((variant) => variant.name.trim() && variant.value.trim())
+      .map((variant) => ({
+        name: variant.name.trim(),
+        value: variant.value.trim(),
+        color_hex:
+          variant.name.trim().toLowerCase() === "color"
+            ? variant.colorHex.trim() || null
+            : null,
+        image: variant.image.trim() || null,
+        gallery_images: variant.galleryImages,
+      }));
+
+    const slug = cleanTitle
+      .toLowerCase()
+      .normalize("NFKD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-+|-+$/g, "");
+
+    if (!slug) {
+      toast.error("Enter a valid product title to generate its URL.");
+      return;
     }
-    const specificationObject = Object.fromEntries(specifications.map((s) => [s.name.trim(), s.value.trim()]).filter(([name, value]) => name && value));
-    const slug = title.trim().toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+
     setSaving(true);
-    const { error } = await supabase.from("products").insert({
-      title: title.trim(), brand: brand.trim() || null, model_number: modelNumber.trim() || null,
-      sku: sku.trim() || null, category: category.trim(), subcategory: subcategory.trim() || null, price: String(numericPrice), mrp: numericMrp,
-      gst_rate: numericGst, stock: numericStock, image: image.trim(), slug,
-      short_description: shortDescription.trim() || null, description: description.trim() || null,
-      gallery_images: linesToArray(galleryImages), features: linesToArray(features),
-      specifications: specificationObject, variants: cleanVariants, warranty: warranty.trim() || null,
-      package_contents: linesToArray(packageContents), datasheet_url: datasheetUrl.trim() || null,
-      delivery_information: deliveryInformation.trim() || null, return_policy: returnPolicy.trim() || null,
-      is_active: isActive,
-    });
-    setSaving(false);
-    if (error) {
-      console.error("Failed to create product:", error);
-      alert(`Failed to create product: ${error.message}`);
-      return;
-    }
-    alert("Product created successfully.");
-    router.push("/admin/products");
-    router.refresh();
-  }
+    try {
+      if (brand.trim()) {
+        const { error: brandError } = await supabase
+          .from("product_brands")
+          .upsert({ brand_name: brand.trim() }, { onConflict: "brand_name" });
+        if (brandError) throw brandError;
+      }
 
-  
+      const { error } = await supabase.from("products").insert({
+        title: cleanTitle,
+        brand: brand.trim() || null,
+        model_number: modelNumber.trim() || null,
+        category: cleanCategory,
+        subcategory: subcategory.trim() || null,
+        image: cleanImage,
+        gallery_images: galleryImages,
+        short_description: shortDescription.trim() || null,
+        description: description.trim() || null,
+        features: linesToArray(features),
+        specifications,
+        variants: cleanVariants,
+        // The first stage always creates an unpublished draft.
+        product_status: "draft",
+        is_active: false,
+        // Existing products schema uses numeric price/stock columns.
+        // These placeholders are replaced during Stage 2.
+        price: 0,
+        mrp: null,
+        gst_rate: 18,
+        stock: 0,
+      });
+
+      if (error) throw error;
+
+      toast.success("Product saved as a draft. Complete pricing and stock from Product Management.");
+      router.push("/admin/products?view=drafted");
+      router.refresh();
+    } catch (error) {
+      console.error("Product draft creation error:", error);
+      toast.error(
+        error instanceof Error
+          ? error.message
+          : "Could not save the product draft."
+      );
+    } finally {
+      setSaving(false);
+    }
+  }
 
   return (
-    <main className="min-h-screen bg-black p-8 text-white">
+    <main className="min-h-screen bg-black p-4 text-white sm:p-8">
       <div className="mx-auto max-w-4xl">
         <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
-          <div><h1 className="text-4xl font-bold">Add New Product</h1><p className="mt-2 text-sm text-gray-400">Create a product with category, subcategory, pricing, images and variants.</p></div>
-          <Link href="/admin/products" className="rounded-xl border border-gray-700 px-4 py-3 font-semibold hover:border-yellow-400">← Back to Products</Link>
+          <div>
+            <p className="text-sm font-semibold uppercase tracking-wider text-yellow-400">
+              Stage 1 of 2 · Product details
+            </p>
+            <h1 className="mt-2 text-3xl font-bold sm:text-4xl">Add New Product</h1>
+            <p className="mt-2 text-sm text-gray-400">
+              Save the product information first. Pricing, stock and publishing are completed later.
+            </p>
+          </div>
+          <Link
+            href="/admin/products"
+            className="rounded-xl border border-gray-700 px-4 py-3 font-semibold hover:border-yellow-400"
+          >
+            ← Product Management
+          </Link>
         </div>
-        <form onSubmit={createProduct} className="space-y-6">
+
+        <form onSubmit={createDraft} className="space-y-6">
           <section className={sectionClass}>
-            <h2 className="text-xl font-bold text-yellow-400">1. Basic Information</h2>
+            <h2 className="text-xl font-bold text-yellow-400">1. Main Information</h2>
             <div className="grid gap-5 md:grid-cols-2">
-              <div className="md:col-span-2"><label className={labelClass}>Product Title *</label><input className={inputClass} value={title} onChange={(e) => setTitle(e.target.value)} required /></div>
-              <div><label className={labelClass}>Brand</label><input className={inputClass} value={brand} onChange={(e) => setBrand(e.target.value)} /></div>
-              <div><label className={labelClass}>Model Number</label><input className={inputClass} value={modelNumber} onChange={(e) => setModelNumber(e.target.value)} /></div>
-              <div><label className={labelClass}>SKU</label><input className={inputClass} value={sku} onChange={(e) => setSku(e.target.value)} /></div>
-              <div><label className={labelClass}>Category *</label><select className={inputClass} value={category} onChange={(e) => setCategory(e.target.value)} required><option>Surveillance Systems</option><option>Networking Switches &amp; Routers</option><option>Surveillance Hard Disk</option><option>Gadget &amp; Accessories</option><option value={category}>{category}</option></select></div>
-              <div><label className={labelClass}>Subcategory</label><input className={inputClass} value={subcategory} onChange={(e) => setSubcategory(e.target.value)} placeholder="e.g. IP Cameras, NVR, PoE Switch" /></div>
-            </div>
-          </section>
-
-          <section className={sectionClass}>
-            <h2 className="text-xl font-bold text-yellow-400">2. Pricing &amp; Inventory</h2>
-            <div className="grid gap-5 md:grid-cols-2">
-              <div><label className={labelClass}>Selling Price (₹) *</label><input className={inputClass} type="number" min="0" step="0.01" value={price} onChange={(e) => setPrice(e.target.value)} required /></div>
-              <div><label className={labelClass}>MRP (₹)</label><input className={inputClass} type="number" min="0" step="0.01" value={mrp} onChange={(e) => setMrp(e.target.value)} /></div>
-              <div><label className={labelClass}>GST Rate (%)</label><input className={inputClass} type="number" min="0" step="0.01" value={gstRate} onChange={(e) => setGstRate(e.target.value)} /></div>
-              <div><label className={labelClass}>Stock Quantity *</label><input className={inputClass} type="number" min="0" step="1" value={stock} onChange={(e) => setStock(e.target.value)} required /></div>
-              <label className="flex items-center gap-3 text-sm"><input type="checkbox" checked={isActive} onChange={(e) => setIsActive(e.target.checked)} className="h-4 w-4 accent-yellow-400" /> Product is active and visible in the store</label>
-            </div>
-          </section>
-
-          <section className={sectionClass}>
-            <h2 className="text-xl font-bold text-yellow-400">3. Product Images</h2>
-            <div><label className={labelClass}>Main Image URL *</label><input className={inputClass} type="text" value={image} onChange={(e) => setImage(e.target.value)} placeholder="/images/product.jpg or https://..." required />{image.trim() && <div className="mt-3"><p className="mb-2 text-xs text-gray-400">Image preview</p>{/* eslint-disable-next-line @next/next/no-img-element */}<img src={image} alt="Product preview" className="h-36 w-36 rounded-xl border border-gray-700 bg-white object-contain" onError={(e) => { e.currentTarget.style.display = "none"; }} /></div>}</div>
-            <div><label className={labelClass}>Additional Image URLs (one per line)</label><textarea className={inputClass} rows={4} value={galleryImages} onChange={(e) => setGalleryImages(e.target.value)} placeholder={'https://example.com/image-2.jpg\nhttps://example.com/image-3.jpg'} /></div>
-          </section>
-
-          <section className={sectionClass}>
-            <h2 className="text-xl font-bold text-yellow-400">4. Descriptions &amp; Features</h2>
-            <div><label className={labelClass}>Short Description</label><textarea className={inputClass} rows={2} value={shortDescription} onChange={(e) => setShortDescription(e.target.value)} /></div>
-            <div><label className={labelClass}>Full Description</label><textarea className={inputClass} rows={5} value={description} onChange={(e) => setDescription(e.target.value)} /></div>
-            <div><label className={labelClass}>Features (one per line)</label><textarea className={inputClass} rows={4} value={features} onChange={(e) => setFeatures(e.target.value)} placeholder="Feature 1\nFeature 2" /></div>
-          </section>
-
-          <section className={sectionClass}>
-            <div className="flex flex-wrap items-center justify-between gap-3"><h2 className="text-xl font-bold text-yellow-400">5. Specifications</h2><button type="button" onClick={() => setSpecifications((current) => [...current, { name: "", value: "" }])} className="rounded-lg border border-yellow-400 px-3 py-2 text-sm font-semibold text-yellow-400 hover:bg-yellow-400/10">+ Add Specification</button></div>
-            {specifications.map((spec, index) => <div key={index} className="grid gap-3 md:grid-cols-[1fr_1fr_auto]"><input className={inputClass} placeholder="Specification name" value={spec.name} onChange={(e) => setSpecifications((current) => current.map((s, i) => i === index ? { ...s, name: e.target.value } : s))} /><input className={inputClass} placeholder="Value" value={spec.value} onChange={(e) => setSpecifications((current) => current.map((s, i) => i === index ? { ...s, value: e.target.value } : s))} /><button type="button" onClick={() => setSpecifications((current) => current.filter((_, i) => i !== index))} className="rounded-lg border border-red-800 px-3 py-2 text-sm text-red-300 hover:bg-red-950">Remove</button></div>)}
-          </section>
-
-          <section className={sectionClass}>
-            <div className="flex flex-wrap items-center justify-between gap-3"><h2 className="text-xl font-bold text-yellow-400">6. Variants (Color / Size / Type)</h2><button type="button" onClick={() => setVariants((current) => [...current, { name: "Color", value: "", sku: "", price: "", stock: "0", colorHex: "", image: "", galleryImages: "" }])} className="rounded-lg border border-yellow-400 px-3 py-2 text-sm font-semibold text-yellow-400 hover:bg-yellow-400/10">+ Add Variant</button></div>
-            {variants.length === 0 && <p className="text-sm text-gray-400">No variants added. Add a color variant to give it its own swatch and image gallery.</p>}
-            {variants.map((variant, index) => <div key={index} className="space-y-4 rounded-xl border border-gray-700 p-4">
-              <div className="flex items-center justify-between"><h3 className="font-semibold">Variant {index + 1}</h3><button type="button" onClick={() => setVariants((current) => current.filter((_, i) => i !== index))} className="text-sm font-semibold text-red-400 hover:text-red-300">Remove Variant</button></div>
-              <div className="grid gap-4 md:grid-cols-2"><div><label className={labelClass}>Variant Type</label><select className={inputClass} value={variant.name} onChange={(e) => updateVariant(index, "name", e.target.value)}><option>Color</option><option>Size</option><option>Type</option><option>Storage</option><option>Other</option></select></div><div><label className={labelClass}>Variant Value *</label><input className={inputClass} value={variant.value} onChange={(e) => updateVariant(index, "value", e.target.value)} placeholder="e.g. White, Black, 128GB" /></div><div><label className={labelClass}>Variant SKU</label><input className={inputClass} value={variant.sku} onChange={(e) => updateVariant(index, "sku", e.target.value)} /></div><div><label className={labelClass}>Override Price (₹)</label><input className={inputClass} type="number" min="0" step="0.01" value={variant.price} onChange={(e) => updateVariant(index, "price", e.target.value)} placeholder="Leave blank to use product price" /></div><div><label className={labelClass}>Variant Stock</label><input className={inputClass} type="number" min="0" step="1" value={variant.stock} onChange={(e) => updateVariant(index, "stock", e.target.value)} /></div>
-                {variant.name.toLowerCase() === "color" && <div><label className={labelClass}>Swatch Color</label><div className="flex gap-3"><input aria-label="Choose swatch color" type="color" value={/^#[0-9a-fA-F]{6}$/.test(variant.colorHex) ? variant.colorHex : "#ffffff"} onChange={(e) => updateVariant(index, "colorHex", e.target.value)} className="h-14 w-16 cursor-pointer rounded-lg border border-gray-700 bg-gray-900 p-1" /><input className={inputClass} value={variant.colorHex} onChange={(e) => updateVariant(index, "colorHex", e.target.value)} placeholder="#ffffff" /></div></div>}
-                <div className="md:col-span-2"><label className={labelClass}>Variant Main Image URL</label><input className={inputClass} value={variant.image} onChange={(e) => updateVariant(index, "image", e.target.value)} placeholder="Image URL for this color/variant" />{variant.image.trim() && <div className="mt-3">{/* eslint-disable-next-line @next/next/no-img-element */}<img src={variant.image} alt={`${variant.value || "Variant"} preview`} className="h-28 w-28 rounded-lg border border-gray-700 bg-white object-contain" onError={(e) => { e.currentTarget.style.display = "none"; }} /></div>}</div>
-                <div className="md:col-span-2"><label className={labelClass}>Variant Gallery URLs (one URL per line)</label><textarea className={inputClass} rows={3} value={variant.galleryImages} onChange={(e) => updateVariant(index, "galleryImages", e.target.value)} placeholder={'https://example.com/color-view-2.jpg\nhttps://example.com/color-view-3.jpg'} /></div>
+              <div className="md:col-span-2">
+                <label className={labelClass}>Product Title *</label>
+                <input
+                  className={inputClass}
+                  value={title}
+                  onChange={(event) => setTitle(event.target.value)}
+                  placeholder="e.g. 4MP IP Bullet Camera"
+                  required
+                />
               </div>
-            </div>)}
+
+              <div>
+                <label className={labelClass}>Brand Name</label>
+                <select
+                  className={inputClass}
+                  value={brand}
+                  onChange={(event) => setBrand(event.target.value)}
+                >
+                  <option value="">Select a saved brand</option>
+                  {brands.map((item) => (
+                    <option key={item} value={item}>{item}</option>
+                  ))}
+                </select>
+                <button
+                  type="button"
+                  onClick={() => setShowAddBrand((current) => !current)}
+                  className="mt-2 text-sm font-semibold text-yellow-400 hover:text-yellow-300"
+                >
+                  {showAddBrand ? "Cancel adding brand" : "+ Add and save a new brand"}
+                </button>
+                {showAddBrand && (
+                  <div className="mt-3 flex flex-col gap-2 sm:flex-row">
+                    <input
+                      className={inputClass}
+                      value={newBrand}
+                      onChange={(event) => setNewBrand(event.target.value)}
+                      placeholder="Enter brand name"
+                    />
+                    <button
+                      type="button"
+                      onClick={saveBrand}
+                      disabled={savingBrand}
+                      className="shrink-0 rounded-xl bg-yellow-400 px-4 py-3 font-bold text-black hover:bg-yellow-300 disabled:opacity-50"
+                    >
+                      {savingBrand ? "Saving..." : "Save Brand"}
+                    </button>
+                  </div>
+                )}
+              </div>
+
+              <div>
+                <label className={labelClass}>Model Number</label>
+                <input
+                  className={inputClass}
+                  value={modelNumber}
+                  onChange={(event) => setModelNumber(event.target.value)}
+                  placeholder="Manufacturer model number"
+                />
+              </div>
+
+              <div>
+                <label className={labelClass}>Category *</label>
+                <select
+                  className={inputClass}
+                  value={category}
+                  onChange={(event) => setCategory(event.target.value)}
+                  required
+                >
+                  <option value="">Select category</option>
+                  {categories.map((item) => <option key={item} value={item}>{item}</option>)}
+                </select>
+              </div>
+
+              <div>
+                <label className={labelClass}>Subcategory</label>
+                <input
+                  className={inputClass}
+                  value={subcategory}
+                  onChange={(event) => setSubcategory(event.target.value)}
+                  placeholder="e.g. IP Cameras, NVR, PoE Switch"
+                />
+              </div>
+            </div>
           </section>
 
           <section className={sectionClass}>
-            <h2 className="text-xl font-bold text-yellow-400">7. Additional Information</h2>
-            <div><label className={labelClass}>Warranty</label><input className={inputClass} value={warranty} onChange={(e) => setWarranty(e.target.value)} placeholder="e.g. 2 Years" /></div>
-            <div><label className={labelClass}>Package Contents (one per line)</label><textarea className={inputClass} rows={3} value={packageContents} onChange={(e) => setPackageContents(e.target.value)} /></div>
-            <div><label className={labelClass}>Datasheet URL</label><input className={inputClass} value={datasheetUrl} onChange={(e) => setDatasheetUrl(e.target.value)} placeholder="https://..." /></div>
-            <div><label className={labelClass}>Delivery Information</label><textarea className={inputClass} rows={3} value={deliveryInformation} onChange={(e) => setDeliveryInformation(e.target.value)} /></div>
-            <div><label className={labelClass}>Return Policy</label><textarea className={inputClass} rows={3} value={returnPolicy} onChange={(e) => setReturnPolicy(e.target.value)} /></div>
+            <h2 className="text-xl font-bold text-yellow-400">2. Product Images</h2>
+            <div>
+              <label className={labelClass}>Main Product Image *</label>
+              <input
+                className={inputClass}
+                type="url"
+                value={image}
+                onChange={(event) => setImage(event.target.value)}
+                onPaste={handleMainPaste}
+                placeholder="Paste an image URL here"
+                required
+              />
+              <div
+                onDragOver={(event) => event.preventDefault()}
+                onDrop={(event) => handleDrop(event, "main")}
+                onPaste={(event) => {
+                  const file = getPastedImageFile(event);
+                  if (file) {
+                    event.preventDefault();
+                    void uploadMainImage(file);
+                  }
+                }}
+                tabIndex={0}
+                className="mt-3 rounded-xl border border-dashed border-gray-600 bg-gray-900/60 p-5 text-center text-sm text-gray-400 outline-none focus:border-yellow-400"
+              >
+                Drop an image here, or click here and press Ctrl+V after copying an image from a website.
+                <div className="mt-2 text-xs text-gray-500">PNG, JPG, WEBP, GIF or AVIF · Maximum 10 MB</div>
+                <label className="mt-3 inline-flex cursor-pointer rounded-lg border border-gray-600 px-4 py-2 font-semibold text-white hover:border-yellow-400">
+                  {uploadingMainImage ? "Uploading..." : "Upload Main Image"}
+                  <input
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    disabled={uploadingMainImage}
+                    onChange={(event) => {
+                      void uploadMainImage(event.target.files?.[0]);
+                      event.currentTarget.value = "";
+                    }}
+                  />
+                </label>
+              </div>
+              {image && (
+                <div className="mt-4">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={image} alt="Main product preview" className="h-40 w-40 rounded-xl border border-gray-700 bg-white object-contain p-2" />
+                </div>
+              )}
+            </div>
+
+            <div>
+              <label className={labelClass}>Secondary Images</label>
+              <div className="flex flex-col gap-2 sm:flex-row">
+                <input
+                  className={inputClass}
+                  value={galleryImageInput}
+                  onChange={(event) => setGalleryImageInput(event.target.value)}
+                  onPaste={handleGalleryPaste}
+                  placeholder="Paste a secondary image URL"
+                />
+                <button
+                  type="button"
+                  onClick={() => {
+                    const url = galleryImageInput.trim();
+                    if (!url) return;
+                    setGalleryImages((current) => [...current, url]);
+                    setGalleryImageInput("");
+                  }}
+                  className="shrink-0 rounded-xl border border-yellow-400 px-4 py-3 font-semibold text-yellow-400 hover:bg-yellow-400/10"
+                >
+                  Add URL
+                </button>
+              </div>
+              <div
+                onDragOver={(event) => event.preventDefault()}
+                onDrop={(event) => handleDrop(event, "gallery")}
+                onPaste={(event) => {
+                  const file = getPastedImageFile(event);
+                  if (file) {
+                    event.preventDefault();
+                    void uploadGalleryFiles([file]);
+                  }
+                }}
+                tabIndex={0}
+                className="mt-3 rounded-xl border border-dashed border-gray-600 bg-gray-900/60 p-4 text-center text-sm text-gray-400 outline-none focus:border-yellow-400"
+              >
+                Drop or paste copied images here, or upload multiple files.
+                <label className="mt-3 inline-flex cursor-pointer rounded-lg border border-gray-600 px-4 py-2 font-semibold text-white hover:border-yellow-400">
+                  {uploadingGalleryImages ? "Uploading..." : "Upload Secondary Images"}
+                  <input
+                    type="file"
+                    accept="image/*"
+                    multiple
+                    className="hidden"
+                    disabled={uploadingGalleryImages}
+                    onChange={(event) => {
+                      void uploadGalleryFiles(Array.from(event.target.files ?? []));
+                      event.currentTarget.value = "";
+                    }}
+                  />
+                </label>
+              </div>
+              {galleryImages.length > 0 && (
+                <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
+                  {galleryImages.map((url, index) => (
+                    <div key={`${url}-${index}`} className="rounded-xl border border-gray-700 p-2">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={url} alt={`Secondary product image ${index + 1}`} className="h-28 w-full rounded-lg bg-white object-contain" />
+                      <button
+                        type="button"
+                        onClick={() => setGalleryImages((current) => current.filter((_, i) => i !== index))}
+                        className="mt-2 w-full text-xs font-semibold text-red-400 hover:text-red-300"
+                      >
+                        Remove image
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
           </section>
 
-          <div className="flex flex-wrap gap-3 pb-8"><button type="submit" disabled={saving} className="rounded-xl bg-yellow-400 px-8 py-4 font-bold text-black transition hover:bg-yellow-300 disabled:cursor-not-allowed disabled:opacity-60">{saving ? "Creating Product..." : "Create Product"}</button><Link href="/admin/products" className="rounded-xl border border-gray-700 px-8 py-4 font-semibold hover:border-yellow-400">Cancel</Link></div>
+          <section className={sectionClass}>
+            <h2 className="text-xl font-bold text-yellow-400">3. Description</h2>
+            <div>
+              <label className={labelClass}>Short Description</label>
+              <textarea className={inputClass} rows={2} value={shortDescription} onChange={(event) => setShortDescription(event.target.value)} placeholder="A short summary shown in product cards" />
+            </div>
+            <div>
+              <label className={labelClass}>Full Description</label>
+              <textarea className={inputClass} rows={5} value={description} onChange={(event) => setDescription(event.target.value)} placeholder="Detailed product description, applications and benefits" />
+            </div>
+            <div>
+              <label className={labelClass}>Features (one per line)</label>
+              <textarea className={inputClass} rows={5} value={features} onChange={(event) => setFeatures(event.target.value)} placeholder={"4MP resolution\nNight vision\nWeather-resistant design"} />
+            </div>
+          </section>
+
+          <section className={sectionClass}>
+            <h2 className="text-xl font-bold text-yellow-400">4. Specifications</h2>
+            <p className="text-sm text-gray-400">
+              Enter one specification per line using <span className="font-semibold text-gray-200">Specification - Value</span> format.
+            </p>
+            <textarea
+              className={inputClass}
+              rows={8}
+              value={specificationsText}
+              onChange={(event) => setSpecificationsText(event.target.value)}
+              placeholder={"Resolution - 720p\nLens - 3.6 mm\nNight Vision - 30 m\nIP Rating - IP67"}
+            />
+          </section>
+
+          <section className={sectionClass}>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <h2 className="text-xl font-bold text-yellow-400">5. Variants (Color / Size / Type)</h2>
+              <button
+                type="button"
+                onClick={() => setVariants((current) => [...current, { name: "Color", value: "", colorHex: "", image: "", galleryImages: [] }])}
+                className="rounded-lg border border-yellow-400 px-3 py-2 text-sm font-semibold text-yellow-400 hover:bg-yellow-400/10"
+              >
+                + Add Variant
+              </button>
+            </div>
+            {variants.length === 0 && <p className="text-sm text-gray-400">No variants added.</p>}
+            {variants.map((variant, index) => (
+              <div key={index} className="space-y-4 rounded-xl border border-gray-700 p-4">
+                <div className="flex items-center justify-between">
+                  <h3 className="font-semibold">Variant {index + 1}</h3>
+                  <button type="button" onClick={() => setVariants((current) => current.filter((_, i) => i !== index))} className="text-sm font-semibold text-red-400 hover:text-red-300">Remove Variant</button>
+                </div>
+                <div className="grid gap-4 md:grid-cols-2">
+                  <div>
+                    <label className={labelClass}>Variant Type</label>
+                    <select className={inputClass} value={variant.name} onChange={(event) => updateVariant(index, "name", event.target.value)}>
+                      <option>Color</option><option>Size</option><option>Type</option><option>Storage</option><option>Other</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className={labelClass}>Variant Value *</label>
+                    <input className={inputClass} value={variant.value} onChange={(event) => updateVariant(index, "value", event.target.value)} placeholder="e.g. White, Black, 128GB" />
+                  </div>
+                  {variant.name.toLowerCase() === "color" && (
+                    <div>
+                      <label className={labelClass}>Swatch Color</label>
+                      <div className="flex gap-3">
+                        <input aria-label="Choose swatch color" type="color" value={/^#[0-9a-fA-F]{6}$/.test(variant.colorHex) ? variant.colorHex : "#ffffff"} onChange={(event) => updateVariant(index, "colorHex", event.target.value)} className="h-14 w-16 cursor-pointer rounded-lg border border-gray-700 bg-gray-900 p-1" />
+                        <input className={inputClass} value={variant.colorHex} onChange={(event) => updateVariant(index, "colorHex", event.target.value)} placeholder="#ffffff" />
+                      </div>
+                    </div>
+                  )}
+                  <div className="md:col-span-2">
+                    <label className={labelClass}>Variant Image URL (optional)</label>
+                    <input className={inputClass} value={variant.image} onChange={(event) => updateVariant(index, "image", event.target.value)} placeholder="Paste image URL for this variant" />
+                  </div>
+                </div>
+              </div>
+            ))}
+          </section>
+
+          <div className="flex flex-wrap items-center justify-between gap-3 pb-8">
+            <p className="max-w-xl text-sm text-gray-400">
+              Saving creates a draft only. It will not appear in the customer store until pricing and stock are completed and it is published.
+            </p>
+            <button
+              type="submit"
+              disabled={saving || uploadingMainImage || uploadingGalleryImages}
+              className="rounded-xl bg-yellow-400 px-8 py-4 font-bold text-black transition hover:bg-yellow-300 disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              {saving ? "Saving Draft..." : "Save Product Draft"}
+            </button>
+          </div>
         </form>
       </div>
     </main>
