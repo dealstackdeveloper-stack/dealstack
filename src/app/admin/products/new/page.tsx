@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useEffect, useState } from "react";
@@ -385,12 +386,28 @@ export default function NewProductPage() {
       toast.success("Product saved as a draft. Complete pricing and stock from Product Management.");
       router.push("/admin/products?view=drafted");
       router.refresh();
-    } catch (error) {
-      console.error("Product draft creation error:", error);
+    } catch (error: unknown) {
+      console.error("PRODUCT SAVE ERROR - FULL DETAILS:", error);
+
+      const details = error as {
+        message?: string;
+        code?: string;
+        details?: string;
+        hint?: string;
+      };
+
+      const exactMessage = [
+        details.message,
+        details.code ? `Code: ${details.code}` : "",
+        details.details ? `Details: ${details.details}` : "",
+        details.hint ? `Hint: ${details.hint}` : "",
+      ]
+        .filter(Boolean)
+        .join(" | ");
+
       toast.error(
-        error instanceof Error
-          ? error.message
-          : "Could not save the product draft."
+        exactMessage || String(error),
+        { duration: 12000 }
       );
     } finally {
       setSaving(false);
