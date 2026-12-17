@@ -359,6 +359,7 @@ export default function NewProductPage() {
 
       const { error } = await supabase.from("products").insert({
         title: cleanTitle,
+        slug: slug,
         brand: brand.trim() || null,
         model_number: modelNumber.trim() || null,
         category: cleanCategory,
